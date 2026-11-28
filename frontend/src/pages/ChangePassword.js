@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Button, TextField, Container, Typography, Box, Alert } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
-import { database, ref, update, get } from '../firebaseConfig';
+import { API_URL } from '../config/api';
+import { apiFetch, getUser } from '../utils/auth';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const ChangePassword = () => {
@@ -23,13 +24,12 @@ const ChangePassword = () => {
     setError('');
     setSuccess(false);
 
-    const user = JSON.parse(localStorage.getItem('user'));
-    if (!user) {
+    if (!getUser()) {
       setError(t('auth.errors.notLoggedIn'));
       return;
     }
 
-    if (!oldPassword || oldPassword !== user.password) {
+    if (!oldPassword) {
       setError(t('auth.errors.wrongOldPassword'));
       return;
     }
@@ -45,35 +45,18 @@ const ChangePassword = () => {
     }
 
     try {
-      const signupRef = ref(database, 'signup');
-      const snapshot = await get(signupRef);
-
-      if (!snapshot.exists()) {
-        setError(t('auth.errors.userDataMissing'));
-        return;
-      }
-
-      const users = snapshot.val();
-      let userKey = null;
-
-      // Tìm user trong cơ sở dữ liệu
-      Object.entries(users).forEach(([key, dbUser]) => {
-        if (dbUser.username === user.username) {
-          userKey = key;
-        }
+      const response = await apiFetch(`${API_URL}/user.ctr/change_password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
       });
+      const result = await response.json().catch(() => null);
 
-      if (!userKey) {
-        setError(t('auth.errors.userNotInDb'));
+      if (!response.ok) {
+        const key = result?.code === 'wrong_password' ? 'wrongOldPassword' : 'updatePasswordFailed';
+        setError(t(`auth.errors.${key}`));
         return;
       }
-
-      // Cập nhật mật khẩu trong Firebase
-      const userRef = ref(database, `signup/${userKey}`);
-      await update(userRef, { password: newPassword });
-
-      // Cập nhật thông tin trong localStorage
-      localStorage.setItem('user', JSON.stringify({ ...user, password: newPassword }));
 
       setSuccess(true);
 
