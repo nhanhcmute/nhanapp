@@ -4,6 +4,7 @@ using ECommerceAI.Repositories.Implementations;
 using ECommerceAI.Services.Interfaces;
 using ECommerceAI.Services.Implementations;
 using ECommerceAI.Services;
+using ECommerceAI.Services.Auth;
 using ECommerceAI.Repositories; 
 
 
@@ -19,6 +20,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Đăng nhập bằng JWT (bắt buộc có Jwt__Secret)
+builder.AddJwtAuth();
 
 // Add Memory Cache cho OTP và caching
 builder.Services.AddMemoryCache();
@@ -129,6 +133,8 @@ app.UseResponseCaching();
 
 app.UseRouting();
 
+app.UseAuthentication();
+app.RejectInvalidTokens();
 app.UseAuthorization();
 
 app.MapControllers();
