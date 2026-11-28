@@ -26,6 +26,7 @@ import { Edit, Delete } from "@mui/icons-material";
 import { FaPaw } from 'react-icons/fa';
 import { API_URL } from '../../config/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { apiFetch } from '../../utils/auth';
 
 const PET_TYPES = ["Mèo", "Chó", "Cả hai"];
 const CATEGORIES = ["Thức ăn", "Đồ chơi", "Phụ kiện", "Vệ sinh", "Y tế", "Khác"];
@@ -73,7 +74,7 @@ const Products = () => {
   // Lấy danh sách sản phẩm từ API
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${API_URL}/product.ctr/get_all`, {
+      const response = await apiFetch(`${API_URL}/product.ctr/get_all`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -118,7 +119,7 @@ const Products = () => {
       };
 
       try {
-        const response = await fetch(`${API_URL}/product.ctr/create`, {
+        const response = await apiFetch(`${API_URL}/product.ctr/create`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -153,7 +154,7 @@ const Products = () => {
       const formData = new FormData();
       formData.append('id', productId);
 
-      const response = await fetch(`${API_URL}/product.ctr/delete`, {
+      const response = await apiFetch(`${API_URL}/product.ctr/delete`, {
         method: 'POST',
         body: formData
       });
@@ -231,7 +232,7 @@ const Products = () => {
       };
 
       try {
-        const response = await fetch(`${API_URL}/product.ctr/update`, {
+        const response = await apiFetch(`${API_URL}/product.ctr/update`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

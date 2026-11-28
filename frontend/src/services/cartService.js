@@ -1,4 +1,5 @@
 import { API_URL } from '../config/api';
+import { apiFetch } from '../utils/auth';
 
 // Lấy session ID từ localStorage hoặc tạo mới
 const getSessionId = () => {
@@ -27,7 +28,7 @@ export const cartService = {
     const sessionId = getSessionId();
     const queryParam = customerId ? `customerId=${customerId}` : `sessionId=${sessionId}`;
     
-    const response = await fetch(`${API_URL}/api/cart?${queryParam}`, {
+    const response = await apiFetch(`${API_URL}/api/cart?${queryParam}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -45,7 +46,7 @@ export const cartService = {
       const sessionId = getSessionId();
       const queryParam = customerId ? `customerId=${customerId}` : `sessionId=${sessionId}`;
       
-      const response = await fetch(`${API_URL}/api/cart/items?${queryParam}`, {
+      const response = await apiFetch(`${API_URL}/api/cart/items?${queryParam}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -80,7 +81,7 @@ export const cartService = {
 
   // Cập nhật số lượng item
   updateItem: async (itemId, quantity) => {
-    const response = await fetch(`${API_URL}/api/cart/items/${itemId}`, {
+    const response = await apiFetch(`${API_URL}/api/cart/items/${itemId}?sessionId=${getSessionId()}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -94,7 +95,7 @@ export const cartService = {
 
   // Xóa item khỏi giỏ hàng
   removeItem: async (itemId) => {
-    const response = await fetch(`${API_URL}/api/cart/items/${itemId}`, {
+    const response = await apiFetch(`${API_URL}/api/cart/items/${itemId}?sessionId=${getSessionId()}`, {
       method: 'DELETE',
     });
     
@@ -108,7 +109,7 @@ export const cartService = {
     const sessionId = getSessionId();
     const queryParam = customerId ? `customerId=${customerId}` : `sessionId=${sessionId}`;
     
-    const response = await fetch(`${API_URL}/api/cart?${queryParam}`, {
+    const response = await apiFetch(`${API_URL}/api/cart?${queryParam}`, {
       method: 'DELETE',
     });
     

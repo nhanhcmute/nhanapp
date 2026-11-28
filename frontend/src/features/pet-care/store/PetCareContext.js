@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { Snackbar, Alert } from '@mui/material';
 import { petCareApi, usePetCareQuery } from '../api/petCareApi';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { getUser } from '../../../utils/auth';
 
 const emptyData = { pets: [], vaccines: [], weights: [], visits: [], appointments: [], reminders: [] };
 
@@ -9,20 +10,14 @@ const emptyData = { pets: [], vaccines: [], weights: [], visits: [], appointment
 const ERROR_CODES = ['slot_taken', 'pet_busy', 'doctor_unavailable', 'time_passed', 'invalid_date', 'cannot_cancel'];
 
 // Id người dùng đã đăng nhập; rỗng = khách, được xem dữ liệu mẫu (chỉ đọc)
-const getOwnerId = () => {
-  try {
-    return JSON.parse(localStorage.getItem('user'))?.id || '';
-  } catch {
-    return '';
-  }
-};
+const getOwnerId = () => getUser()?.id || '';
 
 const PetCareContext = createContext(null);
 
 export const PetCareProvider = ({ children }) => {
   const { t } = useLanguage();
   const [ownerId] = useState(getOwnerId);
-  const { data, loading, error, reload, setData } = usePetCareQuery('get_overview', { ownerId });
+  const { data, loading, error, reload, setData } = usePetCareQuery('get_overview');
   const [toast, setToast] = useState(null);
 
   const notify = useCallback(
@@ -39,18 +34,18 @@ export const PetCareProvider = ({ children }) => {
   // Sau khi ghi, tải lại ngầm (không hiện spinner) để lấy cả dữ liệu server tự sinh (cân nặng, nhắc lịch)
   const refresh = useCallback(async () => {
     try {
-      const fresh = await petCareApi('get_overview', { ownerId });
+      const fresh = await petCareApi('get_overview');
       setData(() => fresh);
     } catch (err) {
       console.warn('Cannot refresh pet care data', err);
     }
-  }, [ownerId, setData]);
+  }, [setData]);
 
   // Ghi dữ liệu lên server rồi tải lại. Trả về true nếu thành công; lỗi được báo bằng toast.
   const write = useCallback(async (action, body) => {
     if (!requireLogin()) return false;
     try {
-      await petCareApi(action, { ...body, ownerId });
+      await petCareApi(action, body);
       await refresh();
       return true;
     } catch (err) {
@@ -58,7 +53,7 @@ export const PetCareProvider = ({ children }) => {
       notify(t(ERROR_CODES.includes(err.code) ? `petCare.data.errors.${err.code}` : 'petCare.data.saveFailed'), 'error');
       return false;
     }
-  }, [ownerId, requireLogin, refresh, notify, t]);
+  }, [requireLogin, refresh, notify, t]);
 
   const actions = useMemo(() => ({
     savePet: ({ id, name, species, breed, sex, birthDate, weight }) =>

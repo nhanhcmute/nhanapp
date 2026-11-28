@@ -1,4 +1,5 @@
 import { API_URL } from '../config/api';
+import { apiFetch } from '../utils/auth';
 
 const getCustomerId = () => {
   const user = localStorage.getItem('user');
@@ -25,7 +26,7 @@ export const orderService = {
     const sessionId = getSessionId();
     const queryParam = customerId ? `customerId=${customerId}` : `sessionId=${sessionId}`;
     
-    const response = await fetch(`${API_URL}/api/orders?${queryParam}`, {
+    const response = await apiFetch(`${API_URL}/api/orders?${queryParam}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -44,7 +45,7 @@ export const orderService = {
       return { status: 400, message: 'Customer ID is required', data: null };
     }
     
-    const response = await fetch(`${API_URL}/api/orders?customerId=${customerId}&page=${page}&pageSize=${pageSize}`, {
+    const response = await apiFetch(`${API_URL}/api/orders?customerId=${customerId}&page=${page}&pageSize=${pageSize}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -57,7 +58,7 @@ export const orderService = {
 
   // Lấy chi tiết đơn hàng
   getOrderDetail: async (orderId) => {
-    const response = await fetch(`${API_URL}/api/orders/${orderId}`, {
+    const response = await apiFetch(`${API_URL}/api/orders/${orderId}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -71,7 +72,7 @@ export const orderService = {
   // Hủy đơn hàng
   cancelOrder: async (orderId) => {
     const customerId = getCustomerId();
-    const response = await fetch(`${API_URL}/api/orders/${orderId}/cancel?customerId=${customerId}`, {
+    const response = await apiFetch(`${API_URL}/api/orders/${orderId}/cancel?customerId=${customerId}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

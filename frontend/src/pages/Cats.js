@@ -3,6 +3,7 @@ import { Grid, Card, CardContent, CardMedia, CircularProgress, Typography, Butto
 import { useNavigate } from "react-router-dom"; // Thêm hook điều hướng
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { apiFetch } from '../utils/auth';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 'all'];
 const ALL_PAGE_SIZE = 100000; // đủ lớn để chắc chắn lấy hết khi chọn "All"
@@ -30,7 +31,7 @@ const Cats = () => {
             setLoading(true);
 
             try {
-                const response = await fetch(`${API_URL}/cat.ctr/get_paged`, {
+                const response = await apiFetch(`${API_URL}/cat.ctr/get_paged`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

@@ -14,6 +14,7 @@ import { classifyQuestion } from '../utils/triage';
 import { Card, PageHeader, Pill } from '../components/common';
 import { breedName, formatAge } from '../utils/format';
 import { pc, fieldSx, primaryBtnSx } from '../petCareStyles';
+import { apiFetch } from '../../../utils/auth';
 
 const nowTime = () => new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 const newId = () => `${Date.now()}${Math.random()}`;
@@ -120,7 +121,7 @@ const AiConsultationPage = () => {
     setLoading(true);
     const currentChat = chatId.current;
     try {
-      const res = await fetch(`${API_URL}/vetai.ctr/chat`, {
+      const res = await apiFetch(`${API_URL}/vetai.ctr/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

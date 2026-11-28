@@ -1,4 +1,5 @@
 import { API_URL } from '../config/api';
+import { apiFetch } from '../utils/auth';
 
 // Trang frontend để MoMo đưa khách quay về sau khi thanh toán
 const getPaymentReturnUrl = () => `${window.location.origin}/payment/result`;
@@ -7,7 +8,7 @@ export const paymentService = {
   // Tạo link thanh toán MoMo cho đơn hàng, trả về { status, message, data: { paymentUrl, ... } }
   initPayment: async (orderId, paymentMethod = 'MOMO') => {
     try {
-      const response = await fetch(`${API_URL}/api/payments/init`, {
+      const response = await apiFetch(`${API_URL}/api/payments/init`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -29,7 +30,7 @@ export const paymentService = {
   // Không tự tin resultCode trên URL vì người dùng có thể sửa tay.
   confirmMoMoReturn: async (queryParams) => {
     try {
-      const response = await fetch(`${API_URL}/api/payments/momo/return`, {
+      const response = await apiFetch(`${API_URL}/api/payments/momo/return`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

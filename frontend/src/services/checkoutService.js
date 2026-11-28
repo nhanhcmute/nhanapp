@@ -1,4 +1,5 @@
 import { API_URL } from '../config/api';
+import { apiFetch } from '../utils/auth';
 
 const getCustomerId = () => {
   const user = localStorage.getItem('user');
@@ -25,7 +26,7 @@ export const checkoutService = {
     const sessionId = getSessionId();
     const queryParam = customerId ? `customerId=${customerId}` : `sessionId=${sessionId}`;
     
-    const response = await fetch(`${API_URL}/api/checkout/preview?${queryParam}`, {
+    const response = await apiFetch(`${API_URL}/api/checkout/preview?${queryParam}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

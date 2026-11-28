@@ -4,6 +4,7 @@ import { FaGoogle, FaFacebook, FaGithub, FaPaw } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { apiFetch } from '../utils/auth';
 
 // Chrome tự tô nền vàng/trắng cho input khi autofill hoặc khi chọn gợi ý đã lưu,
 // đè lên theme nền tối trong suốt của form. Dùng "mẹo" box-shadow inset để che nền
@@ -35,7 +36,8 @@ const LoginPage = () => {
   
   // Lấy thông tin từ location.state (khi bị redirect từ ProtectedRoute)
   const from = location.state?.from || '/';
-  const redirectMessage = location.state?.message;
+  const redirectMessage = location.state?.message
+    || (new URLSearchParams(location.search).get('expired') ? t('auth.redirect.sessionExpired') : undefined);
 
   const handleLogin = async () => {
     setError('');
@@ -47,7 +49,7 @@ const LoginPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/login`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -111,7 +113,7 @@ const LoginPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/forgot_password`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/forgot_password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
