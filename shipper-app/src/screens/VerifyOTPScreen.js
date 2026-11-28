@@ -41,7 +41,8 @@ const VerifyOTPScreen = ({ navigation, route }) => {
           navigation.navigate('ResetPassword', {
             email: email,
             username: username,
-            otpVerified: true
+            otpVerified: true,
+            resetToken: response.data.data?.resetToken
           });
         } else {
           // Handle other types if needed

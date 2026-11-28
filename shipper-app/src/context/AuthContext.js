@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import client from '../api/client';
+import client, { setSessionExpiredHandler } from '../api/client';
 
 export const AuthContext = createContext();
 
@@ -12,6 +12,8 @@ export const AuthProvider = ({ children }) => {
   const login = async (username, password) => {
     setIsLoading(true);
     try {
+      // Bỏ token cũ để không gửi kèm yêu cầu đăng nhập
+      await AsyncStorage.removeItem('userToken');
       const response = await client.post('/user.ctr/login', { username, password });
       if (response.data.status === 200) {
         const user = response.data.data;
@@ -21,8 +23,8 @@ export const AuthProvider = ({ children }) => {
           return;
         }
         setUserInfo(user);
-        setUserToken(user.id); // Tạm dùng ID làm token hoặc token thật nếu có
-        await AsyncStorage.setItem('userToken', user.id);
+        setUserToken(user.token);
+        await AsyncStorage.setItem('userToken', user.token);
         await AsyncStorage.setItem('userInfo', JSON.stringify(user));
       } else {
         alert('Đăng nhập thất bại: ' + response.data.message);
@@ -50,9 +52,13 @@ export const AuthProvider = ({ children }) => {
       let userToken = await AsyncStorage.getItem('userToken');
       let userInfo = await AsyncStorage.getItem('userInfo');
       
-      if (userToken) {
+      const saved = userInfo ? JSON.parse(userInfo) : null;
+      // Phiên cũ (chưa có token) hoặc token hết hạn thì bắt đăng nhập lại
+      if (userToken && saved?.token === userToken && new Date(saved.expiresAt) > new Date()) {
         setUserToken(userToken);
-        setUserInfo(JSON.parse(userInfo));
+        setUserInfo(saved);
+      } else {
+        await AsyncStorage.multiRemove(['userToken', 'userInfo']);
       }
       setIsLoading(false);
     } catch (e) {
@@ -62,6 +68,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    setSessionExpiredHandler(() => {
+      logout();
+    });
     isLoggedIn();
   }, []);
 
