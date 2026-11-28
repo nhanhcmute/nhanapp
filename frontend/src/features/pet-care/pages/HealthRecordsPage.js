@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Box, Button, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
@@ -10,10 +11,10 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import { usePetCare } from '../store/PetCareContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { SPECIES } from '../data/mockData';
-import { Card, Notice, PageHeader, Pill, StatCard } from '../components/common';
-import { HealthNoteDialog } from '../components/dialogs';
-import { pc, fieldSx, outlineBtnSx } from '../petCareStyles';
+import { SPECIES, todayIso } from '../data/constants';
+import { Card, EmptyText, Notice, PageHeader, Pill, StatCard } from '../components/common';
+import { CareItemDialog, HealthNoteDialog } from '../components/dialogs';
+import { pc, fieldSx, primaryBtnSx, outlineBtnSx } from '../petCareStyles';
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
@@ -24,10 +25,33 @@ const cellSx = { fontSize: 13, color: pc.ink, borderColor: pc.border, py: 2 };
 
 const HealthRecordsPage = () => {
   const { t, pick, lang, formatDate } = useLanguage();
-  const { pets, vaccines, weights, visits, addVisit, notify } = usePetCare();
+  const { pets, vaccines, weights, visits, reminders, addVisit, addCareItem, completeCareItem, notify, requireLogin } = usePetCare();
   const [tab, setTab] = useState('vaccines');
-  const [chartPetId, setChartPetId] = useState(pets[0]?.id || '');
-  const [noteOpen, setNoteOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [dialog, setDialog] = useState(null); // 'care' | 'note'
+  const [busyId, setBusyId] = useState('');
+
+  // Bé đang xem lấy từ ?pet=..., rỗng = tất cả
+  const petId = pets.some((p) => p.id === params.get('pet')) ? params.get('pet') : '';
+  const setPetId = (id) => setParams(id ? { pet: id } : {}, { replace: true });
+  const ofPet = (list) => (petId ? list.filter((x) => x.petId === petId) : list);
+  const careItems = ofPet(vaccines);
+  const petVisits = ofPet(visits);
+  // Biểu đồ luôn là của 1 bé
+  const chartPetId = petId || pets[0]?.id || '';
+  const today = todayIso();
+
+  const openDialog = (name) => {
+    if (!requireLogin()) return;
+    if (!pets.length) notify(t('petCare.booking.errors.pet'), 'warning');
+    else setDialog(name);
+  };
+
+  const markDone = async (id) => {
+    setBusyId(id);
+    if (await completeCareItem(id)) notify(t('petCare.health.markedDone'));
+    setBusyId('');
+  };
 
   const petById = useMemo(() => Object.fromEntries(pets.map((p) => [p.id, p])), [pets]);
   const petLabel = (id) => {
@@ -35,12 +59,17 @@ const HealthRecordsPage = () => {
     return p ? `${SPECIES[p.species]?.emoji || ''} ${p.name}` : t('petCare.unknown');
   };
 
-  // Tiếng Việt: T6, T7...; tiếng Anh: Jun, Jul...
-  const monthLabel = (m) => (lang === 'vi' ? `T${m}` : new Date(2026, m - 1, 1).toLocaleDateString('en-US', { month: 'short' }));
-
   const chartPoints = weights.filter((w) => w.petId === chartPetId);
+  const manyYears = new Set(chartPoints.map((w) => w.year)).size > 1;
+
+  // Tiếng Việt: T6, T7...; tiếng Anh: Jun, Jul... Thêm năm khi dữ liệu trải qua nhiều năm
+  const monthLabel = ({ month, year }) => {
+    const label = lang === 'vi' ? `T${month}` : new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+    return manyYears ? `${label}/${String(year).slice(2)}` : label;
+  };
+
   const chartData = {
-    labels: chartPoints.map((w) => monthLabel(w.month)),
+    labels: chartPoints.map(monthLabel),
     datasets: [{
       label: t('petCare.health.chartLabel'),
       data: chartPoints.map((w) => w.kg),
@@ -57,27 +86,41 @@ const HealthRecordsPage = () => {
         eyebrow={t('petCare.health.eyebrow')}
         title={t('petCare.health.title')}
         subtitle={t('petCare.health.subtitle')}
-        action={<Button startIcon={<AddIcon />} sx={outlineBtnSx} onClick={() => setNoteOpen(true)}>{t('petCare.health.addNote')}</Button>}
+        action={
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+            <Button startIcon={<AddIcon />} sx={primaryBtnSx} onClick={() => openDialog('care')}>{t('petCare.health.addCare')}</Button>
+            <Button startIcon={<AddIcon />} sx={outlineBtnSx} onClick={() => openDialog('note')}>{t('petCare.health.addNote')}</Button>
+          </Box>
+        }
       />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mb: 3 }}>
-        <StatCard icon={<ShieldOutlinedIcon />} value={vaccines.length} label={t('petCare.health.stats.vaccines')} bg={pc.primarySoft} color={pc.primary} />
-        <StatCard icon={<CheckCircleOutlineIcon />} value={pets.length} label={t('petCare.health.stats.pets')} bg={pc.greenSoft} color={pc.green} />
-        <StatCard icon={<CalendarMonthOutlinedIcon />} value={vaccines.filter((v) => v.status === 'upcoming').length} label={t('petCare.health.stats.reminders')} bg={pc.blueSoft} color={pc.blue} />
+        <StatCard icon={<ShieldOutlinedIcon />} value={careItems.filter((v) => v.status === 'done').length} label={t('petCare.health.stats.vaccines')} bg={pc.primarySoft} color={pc.primary} />
+        <StatCard icon={<CheckCircleOutlineIcon />} value={petId ? 1 : pets.length} label={t('petCare.health.stats.pets')} bg={pc.greenSoft} color={pc.green} />
+        <StatCard icon={<CalendarMonthOutlinedIcon />} value={ofPet(reminders).length} label={t('petCare.health.stats.reminders')} bg={pc.blueSoft} color={pc.blue} />
       </Box>
 
-      <Box role="tablist" sx={{ display: 'flex', gap: 1, mb: 2, overflowX: 'auto' }}>
-        {TABS.map((key) => (
-          <Box
-            key={key} component="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            sx={{
-              border: `1px solid ${tab === key ? pc.primaryBorder : 'transparent'}`, bgcolor: tab === key ? pc.primarySoft : 'transparent', fontFamily: 'inherit',
-              color: tab === key ? pc.primary : pc.muted, borderRadius: '12px', px: 2, py: 1.1, fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',
-            }}
-          >
-            {t(`petCare.health.tabs.${key}`)}
-          </Box>
-        ))}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
+        <Box role="tablist" sx={{ display: 'flex', gap: 1, overflowX: 'auto', maxWidth: '100%' }}>
+          {TABS.map((key) => (
+            <Box
+              key={key} component="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+              sx={{
+                border: `1px solid ${tab === key ? pc.primaryBorder : 'transparent'}`, bgcolor: tab === key ? pc.primarySoft : 'transparent', fontFamily: 'inherit',
+                color: tab === key ? pc.primary : pc.muted, borderRadius: '12px', px: 2, py: 1.1, fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',
+              }}
+            >
+              {t(`petCare.health.tabs.${key}`)}
+            </Box>
+          ))}
+        </Box>
+        <TextField
+          select size="small" label={t('petCare.health.cols.pet')} value={petId || 'all'}
+          onChange={(e) => setPetId(e.target.value === 'all' ? '' : e.target.value)} sx={{ ...fieldSx, minWidth: 180 }}
+        >
+          <MenuItem value="all">{t('petCare.health.allPets')}</MenuItem>
+          {pets.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
+        </TextField>
       </Box>
 
       <Card sx={{ overflow: 'hidden' }}>
@@ -93,15 +136,23 @@ const HealthRecordsPage = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {vaccines.map((v) => (
+                {careItems.map((v) => (
                   <TableRow key={v.id}>
                     <TableCell sx={{ ...cellSx, fontWeight: 700 }}>{petLabel(v.petId)}</TableCell>
                     <TableCell sx={cellSx}>{pick(v.name)}</TableCell>
                     <TableCell sx={cellSx}>{formatDate(v.date)}</TableCell>
                     <TableCell sx={cellSx}>
-                      {v.status === 'upcoming'
-                        ? <Pill tone="amber">{t('petCare.health.upcoming')}</Pill>
-                        : <Pill tone="green">{t('petCare.health.done')}</Pill>}
+                      {v.status !== 'upcoming' && <Pill tone="green">{t('petCare.health.done')}</Pill>}
+                      {v.status === 'upcoming' && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          {v.date < today
+                            ? <Pill tone="red">{t('petCare.health.overdue')}</Pill>
+                            : <Pill tone="amber">{t('petCare.health.upcoming')}</Pill>}
+                          <Button size="small" disabled={busyId === v.id} sx={{ ...outlineBtnSx, py: 0.25, px: 1.25, fontSize: 12 }} onClick={() => markDone(v.id)}>
+                            {t('petCare.health.markDone')}
+                          </Button>
+                        </Box>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -109,6 +160,7 @@ const HealthRecordsPage = () => {
             </Table>
           </TableContainer>
         )}
+        {tab === 'vaccines' && !careItems.length && <EmptyText>{t('petCare.data.noVaccines')}</EmptyText>}
 
         {tab === 'weights' && (
           <Box sx={{ p: { xs: 2, md: 3 } }}>
@@ -117,9 +169,6 @@ const HealthRecordsPage = () => {
                 <Typography sx={{ fontWeight: 800, color: pc.ink }}>{t('petCare.health.chartTitle', { name: petById[chartPetId]?.name || '' })}</Typography>
                 <Typography sx={{ fontSize: 12, color: pc.faint }}>{t('petCare.health.chartSubtitle')}</Typography>
               </Box>
-              <TextField select size="small" value={chartPetId} onChange={(e) => setChartPetId(e.target.value)} sx={{ ...fieldSx, minWidth: 160 }}>
-                {pets.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
-              </TextField>
             </Box>
             {chartPoints.length ? (
               <Box sx={{ height: 280 }}>
@@ -153,7 +202,7 @@ const HealthRecordsPage = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {visits.map((v) => (
+                {petVisits.map((v) => (
                   <TableRow key={v.id}>
                     <TableCell sx={{ ...cellSx, whiteSpace: 'nowrap' }}>{formatDate(v.date)}</TableCell>
                     <TableCell sx={{ ...cellSx, fontWeight: 700 }}>{petLabel(v.petId)}</TableCell>
@@ -165,17 +214,31 @@ const HealthRecordsPage = () => {
             </Table>
           </TableContainer>
         )}
+        {tab === 'visits' && !petVisits.length && <EmptyText>{t('petCare.data.noVisits')}</EmptyText>}
       </Card>
 
       <Notice sx={{ mt: 2.5 }}>{t('petCare.health.notice')}</Notice>
 
-      <HealthNoteDialog
-        open={noteOpen}
+      <CareItemDialog
+        open={dialog === 'care'}
         pets={pets}
-        onClose={() => setNoteOpen(false)}
-        onSave={(visit) => {
-          addVisit(visit);
-          setNoteOpen(false);
+        defaultPetId={petId}
+        onClose={() => setDialog(null)}
+        onSave={async (item) => {
+          if (!(await addCareItem(item))) return;
+          setDialog(null);
+          setTab('vaccines');
+          notify(t('petCare.health.careAdded'));
+        }}
+      />
+      <HealthNoteDialog
+        open={dialog === 'note'}
+        pets={pets}
+        defaultPetId={petId}
+        onClose={() => setDialog(null)}
+        onSave={async (visit) => {
+          if (!(await addVisit(visit))) return;
+          setDialog(null);
           setTab('visits');
           notify(t('petCare.health.noteAdded'));
         }}

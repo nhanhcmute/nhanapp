@@ -1,0 +1,397 @@
+[
+  {
+    "id": "lich-tiem-phong",
+    "order": 1,
+    "emoji": "💉",
+    "gradient": "linear-gradient(135deg, #ffe3ea 0%, #ffd0db 100%)",
+    "readMinutes": 4,
+    "tag": { "vi": "Phòng bệnh", "en": "Prevention" },
+    "title": { "vi": "Làm sao để không bỏ lỡ lịch tiêm phòng?", "en": "How not to miss a vaccination" },
+    "summary": { "vi": "Ghi lại các mũi đã tiêm và những ngày cần theo dõi tiếp theo.", "en": "Log the shots given and the next dates to watch." },
+    "intro": { "vi": "Tiêm phòng giúp giảm nguy cơ mắc nhiều bệnh truyền nhiễm nguy hiểm. Lịch tiêm cụ thể phụ thuộc vào loài, độ tuổi, tiền sử tiêm, môi trường sống và quy định tại địa phương, nên cần được bác sĩ thú y xác nhận.", "en": "Vaccination lowers the risk of several serious infectious diseases. The exact schedule depends on species, age, vaccine history, lifestyle and local rules, so a vet should confirm it." },
+    "keyPoints": [
+      { "vi": "Thú non cần một loạt mũi cách nhau vài tuần, một mũi duy nhất thường chưa đủ.", "en": "Puppies and kittens need a series of shots a few weeks apart; a single dose is usually not enough." },
+      { "vi": "Bệnh dại lây sang người và có quy định tiêm phòng bắt buộc tại Việt Nam.", "en": "Rabies spreads to people, and vaccination against it is mandatory in Vietnam." },
+      { "vi": "Giữ sổ tiêm và đặt lời nhắc ngay sau mỗi lần tiêm.", "en": "Keep the vaccine book and set a reminder right after each visit." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Các mốc thường gặp ở chó", "en": "Common milestones for dogs" },
+        "paragraphs": [ { "vi": "Dưới đây là khung tham khảo, bác sĩ có thể điều chỉnh:", "en": "A general reference only; your vet may adjust it:" } ],
+        "bullets": [
+          { "vi": "Từ khoảng 6–8 tuần tuổi: bắt đầu mũi tổng hợp (care, parvo, viêm gan truyền nhiễm...).", "en": "From about 6–8 weeks: start the combination vaccine (distemper, parvovirus, infectious hepatitis and others)." },
+          { "vi": "Nhắc lại mỗi 3–4 tuần cho đến ít nhất 16 tuần tuổi.", "en": "Repeat every 3–4 weeks until at least 16 weeks of age." },
+          { "vi": "Vaccine dại: thường từ khoảng 12 tuần tuổi, nhắc lại theo quy định địa phương (thường hằng năm).", "en": "Rabies: usually from about 12 weeks, boosted as local rules require (often yearly)." }
+        ]
+      },
+      {
+        "heading": { "vi": "Các mốc thường gặp ở mèo", "en": "Common milestones for cats" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Từ khoảng 6–8 tuần tuổi: mũi phòng giảm bạch cầu, viêm mũi khí quản và calicivirus.", "en": "From about 6–8 weeks: panleukopenia, herpesvirus and calicivirus vaccine." },
+          { "vi": "Nhắc lại mỗi 3–4 tuần cho đến khoảng 16 tuần tuổi.", "en": "Repeat every 3–4 weeks until about 16 weeks." },
+          { "vi": "Mèo ra ngoài hoặc sống cùng nhiều mèo có thể được tư vấn thêm vaccine bạch cầu (FeLV).", "en": "Outdoor or multi-cat households may be advised to add the feline leukaemia (FeLV) vaccine." }
+        ]
+      },
+      {
+        "heading": { "vi": "Trước và sau khi tiêm", "en": "Before and after the shot" },
+        "paragraphs": [ { "vi": "Chỉ nên tiêm khi bé khỏe. Hãy báo bác sĩ nếu bé đang sốt, tiêu chảy, đang uống thuốc, mang thai hoặc từng phản ứng với vaccine.", "en": "Vaccinate only when your pet is well. Tell the vet about fever, diarrhoea, current medication, pregnancy or any earlier vaccine reaction." } ],
+        "bullets": [
+          { "vi": "Ở lại phòng khám khoảng 15–30 phút để theo dõi phản ứng.", "en": "Stay at the clinic for 15–30 minutes to watch for reactions." },
+          { "vi": "Mệt nhẹ, ăn kém trong 1 ngày hoặc hơi đau chỗ tiêm thường tự hết.", "en": "Mild tiredness, lower appetite for a day or slight soreness usually pass on their own." },
+          { "vi": "Hỏi bác sĩ khi nào an toàn để tắm và cho bé tiếp xúc với thú khác.", "en": "Ask when it is safe to bathe your pet and mix with other animals." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Sưng mặt, mí mắt, nổi mề đay sau tiêm.", "en": "Swollen face or eyelids, or hives after a shot." },
+      { "vi": "Nôn liên tục, tiêu chảy, khó thở hoặc ngã quỵ — đây là cấp cứu.", "en": "Repeated vomiting, diarrhoea, breathing trouble or collapse — this is an emergency." },
+      { "vi": "Cục sưng tại chỗ tiêm to dần hoặc không hết sau vài tuần.", "en": "A lump at the injection site that grows or lasts more than a few weeks." }
+    ]
+  },
+  {
+    "id": "dau-hieu-khan-cap",
+    "order": 2,
+    "emoji": "🚨",
+    "gradient": "linear-gradient(135deg, #fff1dc 0%, #ffe0bf 100%)",
+    "readMinutes": 4,
+    "tag": { "vi": "Cảnh báo", "en": "Warning" },
+    "title": { "vi": "6 dấu hiệu không nên chờ tư vấn trực tuyến", "en": "6 signs you shouldn't wait on online advice" },
+    "summary": { "vi": "Nhận biết tình huống khẩn cấp để đưa bé đến bác sĩ kịp thời.", "en": "Recognise emergencies so your pet gets to a vet in time." },
+    "intro": { "vi": "Trong một số tình huống, mỗi phút đều quan trọng. Nếu gặp bất kỳ dấu hiệu nào dưới đây, hãy gọi cơ sở thú y và đưa bé đi ngay, không chờ trả lời từ AI hay mạng xã hội.", "en": "In some situations every minute counts. If you see any of the signs below, call a vet clinic and go right away — don't wait for a reply from an AI or social media." },
+    "keyPoints": [
+      { "vi": "Lưu sẵn số điện thoại và địa chỉ phòng khám có cấp cứu gần nhà.", "en": "Save the number and address of a nearby emergency clinic in advance." },
+      { "vi": "Gọi trước khi đến để phòng khám chuẩn bị.", "en": "Call ahead so the clinic can prepare." },
+      { "vi": "Không tự cho uống thuốc của người.", "en": "Never give human medication on your own." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "6 dấu hiệu khẩn cấp", "en": "The 6 emergency signs" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Khó thở: thở há miệng (đặc biệt ở mèo), thở gắng sức, lợi tím hoặc nhợt.", "en": "Breathing trouble: open-mouth breathing (especially cats), straining, blue or pale gums." },
+          { "vi": "Co giật kéo dài trên vài phút hoặc nhiều cơn liên tiếp.", "en": "A seizure lasting more than a few minutes, or several in a row." },
+          { "vi": "Bất tỉnh, ngã quỵ, không đứng dậy được.", "en": "Unconsciousness, collapse or inability to stand." },
+          { "vi": "Chảy máu nhiều không cầm, hoặc sau tai nạn, té từ cao.", "en": "Heavy bleeding that won't stop, or any road accident or fall from height." },
+          { "vi": "Nghi ngộ độc: nuốt thuốc, bả chuột, hóa chất, sô-cô-la lượng lớn, hoa ly (với mèo).", "en": "Suspected poisoning: medication, rat bait, chemicals, large amounts of chocolate, or lilies (cats)." },
+          { "vi": "Bụng chướng to nhanh, nôn khan liên tục, hoặc không đi tiểu được (thường gặp ở mèo đực).", "en": "A rapidly swelling belly, repeated dry retching, or inability to urinate (common in male cats)." }
+        ]
+      },
+      {
+        "heading": { "vi": "Trên đường đến phòng khám", "en": "On the way to the clinic" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Giữ bé yên, đặt trong lồng hoặc trên tấm lót cứng.", "en": "Keep your pet still, in a carrier or on a firm surface." },
+          { "vi": "Cầm máu bằng cách ép gạc sạch lên vết thương.", "en": "Press clean gauze on a bleeding wound." },
+          { "vi": "Khi co giật, dọn vật cứng xung quanh và không cho tay vào miệng bé.", "en": "During a seizure, move hard objects away and keep your hands out of the mouth." },
+          { "vi": "Mang theo bao bì chất nghi gây độc nếu có.", "en": "Bring the packaging of any suspected poison." },
+          { "vi": "Không tự ép bé nôn nếu bác sĩ chưa hướng dẫn.", "en": "Do not force vomiting unless a vet tells you to." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Bất kỳ dấu hiệu nào trong 6 mục trên.", "en": "Any of the six signs above." },
+      { "vi": "Bạn cảm thấy bé thay đổi đột ngột và nghiêm trọng, dù không rõ nguyên nhân.", "en": "Any sudden, severe change, even if you can't tell why." }
+    ]
+  },
+  {
+    "id": "dinh-duong",
+    "order": 3,
+    "emoji": "🥗",
+    "gradient": "linear-gradient(135deg, #e3f8ec 0%, #cdf0dd 100%)",
+    "readMinutes": 5,
+    "tag": { "vi": "Dinh dưỡng", "en": "Nutrition" },
+    "title": { "vi": "Chọn chế độ dinh dưỡng phù hợp cho bé", "en": "Choosing the right diet for your pet" },
+    "summary": { "vi": "Những điều cần theo dõi về ăn uống và cân nặng hằng ngày.", "en": "What to watch in daily eating and weight." },
+    "intro": { "vi": "Một khẩu phần tốt phải đúng loài, đúng độ tuổi, đủ chất và đúng lượng. Chó và mèo có nhu cầu khác nhau: mèo là loài ăn thịt bắt buộc và cần taurine, nên không nuôi mèo lâu dài bằng thức ăn cho chó.", "en": "A good diet fits the species and life stage, is complete and balanced, and comes in the right amount. Dogs and cats differ: cats are obligate carnivores that need taurine, so they shouldn't live on dog food." },
+    "keyPoints": [
+      { "vi": "Chọn thức ăn ghi rõ “hoàn chỉnh và cân bằng” cho đúng giai đoạn tuổi.", "en": "Pick food labelled complete and balanced for the right life stage." },
+      { "vi": "Dùng khẩu phần trên bao bì làm điểm bắt đầu rồi điều chỉnh theo thể trạng.", "en": "Start from the feeding guide on the pack, then adjust to body condition." },
+      { "vi": "Đồ ăn vặt không nên vượt quá khoảng 10% năng lượng mỗi ngày.", "en": "Keep treats under about 10% of daily calories." },
+      { "vi": "Luôn có nước sạch.", "en": "Fresh water should always be available." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Theo độ tuổi", "en": "By life stage" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Thú non: ăn nhiều bữa nhỏ (3–4 bữa/ngày), dùng thức ăn cho thú đang lớn.", "en": "Young animals: several small meals (3–4 a day) of growth food." },
+          { "vi": "Trưởng thành: thường 2 bữa/ngày với chó; mèo có thể chia nhiều bữa nhỏ.", "en": "Adults: usually 2 meals a day for dogs; cats often do well with several small meals." },
+          { "vi": "Lớn tuổi: theo dõi cân nặng, răng, thận; hỏi bác sĩ về khẩu phần phù hợp.", "en": "Seniors: watch weight, teeth and kidneys; ask your vet about a suitable diet." }
+        ]
+      },
+      {
+        "heading": { "vi": "Đổi thức ăn từ từ", "en": "Switch food gradually" },
+        "paragraphs": [ { "vi": "Đổi đột ngột dễ gây rối loạn tiêu hóa. Hãy trộn tăng dần trong khoảng 7 ngày:", "en": "Sudden changes can upset the stomach. Blend the new food in over about 7 days:" } ],
+        "bullets": [
+          { "vi": "Ngày 1–2: 75% thức ăn cũ, 25% mới.", "en": "Days 1–2: 75% old, 25% new." },
+          { "vi": "Ngày 3–4: 50% – 50%.", "en": "Days 3–4: half and half." },
+          { "vi": "Ngày 5–6: 25% cũ, 75% mới.", "en": "Days 5–6: 25% old, 75% new." },
+          { "vi": "Ngày 7: 100% thức ăn mới.", "en": "Day 7: all new food." }
+        ]
+      },
+      {
+        "heading": { "vi": "Tự đánh giá thể trạng", "en": "Check body condition" },
+        "paragraphs": [ { "vi": "Bé có thể trạng hợp lý khi bạn sờ được xương sườn dưới lớp mỡ mỏng và nhìn từ trên thấy phần eo. Không sờ được sườn có thể là thừa cân; sườn và hông lộ rõ có thể là quá gầy.", "en": "In good condition you can feel the ribs under a thin fat layer and see a waist from above. Ribs you can't feel may mean excess weight; very visible ribs and hips may mean too thin." } ],
+        "bullets": []
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Chó bỏ ăn quá 24 giờ; mèo ăn rất ít hoặc bỏ ăn khoảng 1 ngày (mèo con cần khám sớm hơn).", "en": "A dog refusing food for over 24 hours; a cat eating little or nothing for about a day (kittens sooner)." },
+      { "vi": "Sụt hoặc tăng cân nhanh không rõ lý do.", "en": "Fast, unexplained weight loss or gain." },
+      { "vi": "Nôn, tiêu chảy kéo dài, uống nước nhiều bất thường.", "en": "Ongoing vomiting or diarrhoea, or unusual thirst." },
+      { "vi": "Bé đang có bệnh nền và bạn muốn đổi chế độ ăn.", "en": "Your pet has a health condition and you want to change its diet." }
+    ]
+  },
+  {
+    "id": "rang-mieng",
+    "order": 4,
+    "emoji": "🪥",
+    "gradient": "linear-gradient(135deg, #e6f0ff 0%, #d3e3ff 100%)",
+    "readMinutes": 3,
+    "tag": { "vi": "Chăm sóc", "en": "Care" },
+    "title": { "vi": "Chăm sóc răng miệng tại nhà cho chó mèo", "en": "Dental care at home for dogs and cats" },
+    "summary": { "vi": "Những thói quen nhỏ để răng miệng của bé được chăm sóc tốt.", "en": "Small habits that keep your pet's teeth healthy." },
+    "intro": { "vi": "Bệnh nha chu rất phổ biến ở chó mèo trưởng thành. Mảng bám tích tụ thành cao răng gây viêm lợi, đau và rụng răng. Chải răng đều đặn là cách phòng ngừa hiệu quả nhất tại nhà.", "en": "Gum disease is very common in adult dogs and cats. Plaque hardens into tartar, causing inflammation, pain and tooth loss. Regular brushing is the most effective home prevention." },
+    "keyPoints": [
+      { "vi": "Chải răng hằng ngày là lý tưởng.", "en": "Daily brushing is ideal." },
+      { "vi": "Chỉ dùng kem đánh răng cho thú cưng; kem của người có thể gây hại.", "en": "Use pet toothpaste only; human toothpaste can be harmful." },
+      { "vi": "Đồ gặm hỗ trợ thêm nhưng không thay thế bàn chải.", "en": "Dental chews help but don't replace brushing." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Tập cho bé làm quen", "en": "Getting your pet used to it" },
+        "paragraphs": [ { "vi": "Đi chậm, mỗi bước vài ngày, kết thúc bằng phần thưởng:", "en": "Go slowly, a few days per step, and finish with a reward:" } ],
+        "bullets": [
+          { "vi": "Chạm nhẹ vào mõm và nâng môi.", "en": "Touch the muzzle and lift the lip." },
+          { "vi": "Cho bé nếm một ít kem đánh răng dành cho thú cưng.", "en": "Let your pet taste a little pet toothpaste." },
+          { "vi": "Dùng gạc quấn ngón tay xoa mặt ngoài vài răng.", "en": "Rub the outer side of a few teeth with gauze on your finger." },
+          { "vi": "Chuyển sang bàn chải mềm, chải góc nghiêng về phía viền lợi trong khoảng 30–60 giây.", "en": "Move to a soft brush angled at the gumline for about 30–60 seconds." }
+        ]
+      },
+      {
+        "heading": { "vi": "Điều nên tránh", "en": "What to avoid" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Cho gặm xương nấu chín hoặc vật quá cứng dễ làm nứt răng.", "en": "Cooked bones or very hard objects that can crack teeth." },
+          { "vi": "Tự cạo cao răng bằng dụng cụ kim loại.", "en": "Scraping tartar yourself with metal tools." },
+          { "vi": "Giữ chặt ép buộc khiến bé sợ.", "en": "Forcing and restraining, which makes your pet fearful." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Hơi thở hôi nặng, lợi đỏ hoặc chảy máu.", "en": "Strong bad breath, red or bleeding gums." },
+      { "vi": "Răng lung lay, gãy hoặc đổi màu.", "en": "Loose, broken or discoloured teeth." },
+      { "vi": "Chảy dãi, nhai một bên, rơi thức ăn hoặc bỏ ăn.", "en": "Drooling, chewing on one side, dropping food or refusing to eat." }
+    ]
+  },
+  {
+    "id": "theo-doi-can-nang",
+    "order": 5,
+    "emoji": "📈",
+    "gradient": "linear-gradient(135deg, #f1eaff 0%, #e3d6ff 100%)",
+    "readMinutes": 3,
+    "tag": { "vi": "Sức khỏe", "en": "Health" },
+    "title": { "vi": "Vì sao nên theo dõi cân nặng thường xuyên?", "en": "Why track weight regularly?" },
+    "summary": { "vi": "Lưu mốc thay đổi để dễ trao đổi với bác sĩ trong mỗi lần khám.", "en": "Log changes so each vet visit is easier." },
+    "intro": { "vi": "Thay đổi cân nặng thường diễn ra từ từ nên khó nhận ra bằng mắt. Ghi chép đều đặn giúp phát hiện sớm thừa cân, suy dinh dưỡng hoặc dấu hiệu bệnh lý.", "en": "Weight changes are often gradual and hard to see. Regular records help catch excess weight, poor nutrition or signs of illness early." },
+    "keyPoints": [
+      { "vi": "Thú non: cân hằng tuần. Trưởng thành: mỗi tháng.", "en": "Young pets: weigh weekly. Adults: monthly." },
+      { "vi": "Cân cùng một chiếc cân, cùng thời điểm, tốt nhất là trước bữa ăn.", "en": "Use the same scale at the same time, ideally before a meal." },
+      { "vi": "Với thú nhỏ, chỉ vài trăm gram cũng là thay đổi lớn.", "en": "For small pets, a few hundred grams is a big change." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Cách cân tại nhà", "en": "Weighing at home" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Bế bé lên cân, rồi trừ đi cân nặng của bạn.", "en": "Weigh yourself holding your pet, then subtract your own weight." },
+          { "vi": "Mèo và chó nhỏ có thể đặt trong lồng, cân rồi trừ trọng lượng lồng.", "en": "Cats and small dogs can be weighed in a carrier; subtract the carrier." },
+          { "vi": "Nhập số cân vào Hồ sơ thú cưng, biểu đồ trong Sổ sức khỏe sẽ cập nhật.", "en": "Enter the figure in the pet profile and the health book chart updates." }
+        ]
+      },
+      {
+        "heading": { "vi": "Nếu bé thừa cân", "en": "If your pet is overweight" },
+        "paragraphs": [ { "vi": "Giảm cân cần chậm và có kế hoạch. Mèo bị cắt khẩu phần đột ngột hoặc nhịn ăn có nguy cơ gan nhiễm mỡ nguy hiểm, vì vậy hãy làm theo hướng dẫn của bác sĩ.", "en": "Weight loss should be slow and planned. Cats that are suddenly starved risk a dangerous fatty liver disease, so follow your vet's plan." } ],
+        "bullets": [
+          { "vi": "Đong thức ăn bằng cân hoặc cốc đo.", "en": "Measure food with a scale or measuring cup." },
+          { "vi": "Cả nhà thống nhất ai cho ăn và cho ăn vặt bao nhiêu.", "en": "Agree as a household who feeds and how many treats are allowed." },
+          { "vi": "Tăng vận động dần theo sức của bé.", "en": "Increase activity gradually to suit your pet." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Cân nặng thay đổi khoảng 5–10% mà không chủ đích.", "en": "An unplanned weight change of about 5–10%." },
+      { "vi": "Sụt cân dù vẫn ăn nhiều.", "en": "Losing weight despite a big appetite." },
+      { "vi": "Bụng to lên bất thường hoặc kèm mệt mỏi, uống nhiều nước.", "en": "An unusually enlarged belly, tiredness or increased thirst." }
+    ]
+  },
+  {
+    "id": "nha-an-toan",
+    "order": 6,
+    "emoji": "🏡",
+    "gradient": "linear-gradient(135deg, #ffe6ec 0%, #ffd6e0 100%)",
+    "readMinutes": 3,
+    "tag": { "vi": "Mẹo hay", "en": "Tips" },
+    "title": { "vi": "Biến ngôi nhà thành nơi an toàn cho bé", "en": "Making your home safe for pets" },
+    "summary": { "vi": "Những điều đơn giản để giảm nguy cơ tai nạn tại nhà.", "en": "Simple steps to reduce accidents at home." },
+    "intro": { "vi": "Chó mèo khám phá bằng mũi, miệng và móng vuốt. Rà soát từng khu vực trong nhà giúp loại bỏ phần lớn nguy cơ nuốt dị vật, ngộ độc hoặc té ngã.", "en": "Pets explore with their nose, mouth and claws. A room-by-room check removes most risks of swallowing objects, poisoning or falls." },
+    "keyPoints": [
+      { "vi": "Cất thuốc, hóa chất trong tủ đóng kín.", "en": "Lock away medication and chemicals." },
+      { "vi": "Che chắn ban công, cửa sổ nếu nuôi mèo.", "en": "Screen balconies and windows if you have cats." },
+      { "vi": "Đậy kín thùng rác.", "en": "Use bins with tight lids." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Nhà bếp và phòng khách", "en": "Kitchen and living room" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Không để thức ăn nguy hiểm trên bàn thấp.", "en": "Keep dangerous foods off low tables." },
+          { "vi": "Cất dây chun, chỉ, kim, tăm, xương.", "en": "Put away rubber bands, thread, needles, toothpicks and bones." },
+          { "vi": "Bó gọn dây điện.", "en": "Tidy electrical cables." }
+        ]
+      },
+      {
+        "heading": { "vi": "Phòng tắm, sân và ban công", "en": "Bathroom, yard and balcony" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Đậy nắp bồn cầu, xô nước (nguy hiểm với thú non).", "en": "Close toilet lids and cover buckets (a risk for young pets)." },
+          { "vi": "Đặt bả chuột, thuốc diệt côn trùng ở nơi bé không thể tới.", "en": "Keep rat bait and insecticides completely out of reach." },
+          { "vi": "Kiểm tra khe hở hàng rào, cổng.", "en": "Check fences and gates for gaps." }
+        ]
+      },
+      {
+        "heading": { "vi": "Cây cảnh cần chú ý", "en": "Plants to watch" },
+        "paragraphs": [ { "vi": "Một số cây phổ biến có độc: hoa ly (rất nguy hiểm với mèo), trúc đào, thiên tuế (vạn tuế), vạn niên thanh. Hãy kiểm tra trước khi mang cây mới về.", "en": "Some common plants are toxic: lilies (very dangerous to cats), oleander, sago palm and dumb cane. Check before bringing a new plant home." } ],
+        "bullets": []
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Nghi bé đã nuốt chất độc hoặc dị vật, kể cả khi chưa có triệu chứng.", "en": "Suspected poisoning or swallowed object, even without symptoms." },
+      { "vi": "Nôn liên tục, chảy dãi nhiều, run rẩy.", "en": "Repeated vomiting, heavy drooling or tremors." },
+      { "vi": "Té từ cao, bị điện giật hoặc bỏng.", "en": "A fall from height, electric shock or burn." }
+    ]
+  },
+  {
+    "id": "thuc-pham-nguy-hiem",
+    "order": 7,
+    "emoji": "🍫",
+    "gradient": "linear-gradient(135deg, #f7ebe0 0%, #ecd6c2 100%)",
+    "readMinutes": 3,
+    "tag": { "vi": "Dinh dưỡng", "en": "Nutrition" },
+    "title": { "vi": "Thực phẩm không nên cho chó mèo ăn", "en": "Foods dogs and cats should not eat" },
+    "summary": { "vi": "Nhiều món quen thuộc với người lại gây độc cho thú cưng.", "en": "Many everyday human foods are toxic to pets." },
+    "intro": { "vi": "Cơ thể chó mèo chuyển hóa nhiều chất khác con người. Một số thực phẩm chỉ cần lượng nhỏ cũng có thể gây ngộ độc.", "en": "Dogs and cats process many substances differently from people. Some foods can poison them even in small amounts." },
+    "keyPoints": [
+      { "vi": "Khi nghi bé đã ăn phải, gọi bác sĩ ngay, đừng chờ triệu chứng.", "en": "If your pet may have eaten one, call a vet now — don't wait for symptoms." },
+      { "vi": "Ghi lại loại thực phẩm, lượng ước tính và thời điểm ăn.", "en": "Note what was eaten, roughly how much and when." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Nguy cơ cao", "en": "High risk" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Sô-cô-la, cà phê, trà đặc: ảnh hưởng tim và thần kinh.", "en": "Chocolate, coffee, strong tea: affect the heart and nervous system." },
+          { "vi": "Nho và nho khô: có thể gây suy thận ở chó.", "en": "Grapes and raisins: can cause kidney failure in dogs." },
+          { "vi": "Hành, tỏi, hẹ: gây tổn thương hồng cầu.", "en": "Onion, garlic, chives: damage red blood cells." },
+          { "vi": "Xylitol (kẹo cao su, một số đồ ăn không đường): có thể làm chó tụt đường huyết nhanh.", "en": "Xylitol (gum, some sugar-free foods): can rapidly drop a dog's blood sugar." },
+          { "vi": "Rượu bia và bột bánh còn lên men.", "en": "Alcohol and raw yeast dough." }
+        ]
+      },
+      {
+        "heading": { "vi": "Nên hạn chế", "en": "Limit these" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Đồ mặn, nhiều dầu mỡ, nhiều gia vị.", "en": "Salty, greasy or heavily seasoned food." },
+          { "vi": "Sữa bò: nhiều bé không tiêu hóa được lactose.", "en": "Cow's milk: many pets can't digest lactose." },
+          { "vi": "Xương nấu chín: dễ vỡ sắc, gây thủng hoặc tắc ruột.", "en": "Cooked bones: they splinter and can pierce or block the gut." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Nôn, tiêu chảy, bồn chồn sau khi ăn món lạ.", "en": "Vomiting, diarrhoea or restlessness after unusual food." },
+      { "vi": "Run, co giật, tim đập nhanh.", "en": "Tremors, seizures or a racing heart." },
+      { "vi": "Lợi nhợt, nước tiểu sẫm màu, đi tiểu ít hơn.", "en": "Pale gums, dark urine or urinating less." }
+    ]
+  },
+  {
+    "id": "ky-sinh-trung",
+    "order": 8,
+    "emoji": "🐛",
+    "gradient": "linear-gradient(135deg, #eef7dc 0%, #ddedbd 100%)",
+    "readMinutes": 3,
+    "tag": { "vi": "Phòng bệnh", "en": "Prevention" },
+    "title": { "vi": "Phòng giun sán, ve và bọ chét", "en": "Preventing worms, ticks and fleas" },
+    "summary": { "vi": "Ký sinh trùng gây ngứa, thiếu máu và có thể truyền bệnh.", "en": "Parasites cause itching and anaemia and can spread disease." },
+    "intro": { "vi": "Khí hậu nóng ẩm khiến ký sinh trùng hoạt động quanh năm, kể cả với thú nuôi trong nhà. Một số loại giun còn có thể lây sang người.", "en": "In hot, humid climates parasites are active all year, even for indoor pets. Some worms can also infect people." },
+    "keyPoints": [
+      { "vi": "Phòng ngừa định kỳ dễ và rẻ hơn điều trị.", "en": "Routine prevention is easier and cheaper than treatment." },
+      { "vi": "Liều thuốc phụ thuộc cân nặng, hãy cân bé trước khi dùng.", "en": "Doses depend on weight, so weigh your pet first." },
+      { "vi": "Không dùng thuốc trị ve rận của chó cho mèo; một số chất như permethrin rất độc với mèo.", "en": "Never use dog flea products on cats; some, such as permethrin, are highly toxic to cats." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Tẩy giun", "en": "Deworming" },
+        "paragraphs": [ { "vi": "Thú non thường được tẩy giun nhiều lần, cách nhau vài tuần; thú trưởng thành tẩy định kỳ theo nguy cơ (thường mỗi 3 tháng hoặc theo chỉ định). Bác sĩ sẽ chọn thuốc và tần suất.", "en": "Young animals are usually dewormed several times a few weeks apart; adults periodically based on risk (often every 3 months or as advised). Your vet picks the product and interval." } ],
+        "bullets": []
+      },
+      {
+        "heading": { "vi": "Ve và bọ chét", "en": "Ticks and fleas" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Kiểm tra tai, cổ, kẽ chân sau khi bé ra ngoài.", "en": "Check ears, neck and between toes after outings." },
+          { "vi": "Gắp ve bằng dụng cụ chuyên dụng, kéo thẳng đều tay, không đốt hay bôi dầu.", "en": "Remove ticks with a tick tool, pulling straight and steadily; don't burn or oil them." },
+          { "vi": "Giặt chỗ nằm, hút bụi để loại trứng bọ chét.", "en": "Wash bedding and vacuum to remove flea eggs." },
+          { "vi": "Điều trị tất cả thú cưng trong nhà cùng lúc.", "en": "Treat all pets in the home at the same time." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Thấy giun trong phân hoặc chất nôn; bụng to ở thú non.", "en": "Worms in stool or vomit, or a pot belly in young animals." },
+      { "vi": "Lợi nhợt, mệt, sốt, bỏ ăn sau khi bị ve cắn.", "en": "Pale gums, tiredness, fever or poor appetite after tick bites." },
+      { "vi": "Ngứa dữ dội, rụng lông, trầy xước nhiễm trùng.", "en": "Intense itching, hair loss or infected scratches." }
+    ]
+  },
+  {
+    "id": "soc-nhiet",
+    "order": 9,
+    "emoji": "☀️",
+    "gradient": "linear-gradient(135deg, #fff6d6 0%, #ffe8a8 100%)",
+    "readMinutes": 3,
+    "tag": { "vi": "Cảnh báo", "en": "Warning" },
+    "title": { "vi": "Phòng tránh sốc nhiệt ngày nắng nóng", "en": "Preventing heatstroke on hot days" },
+    "summary": { "vi": "Chó mèo thải nhiệt kém hơn người và có thể nguy kịch rất nhanh.", "en": "Pets shed heat poorly and can become critical very fast." },
+    "intro": { "vi": "Chó mèo gần như không thải nhiệt qua mồ hôi như người. Giống mặt ngắn (Pug, Bulldog, mèo Ba Tư), thú béo phì, thú già hoặc quá nhỏ có nguy cơ cao hơn.", "en": "Dogs and cats barely cool themselves by sweating. Flat-faced breeds (Pugs, Bulldogs, Persian cats) and overweight, old or very young pets are at higher risk." },
+    "keyPoints": [
+      { "vi": "Không bao giờ để bé trong ô tô đóng kín, dù chỉ vài phút.", "en": "Never leave a pet in a closed car, even for a few minutes." },
+      { "vi": "Đi dạo vào sáng sớm hoặc chiều mát.", "en": "Walk in the early morning or cool evening." },
+      { "vi": "Sốc nhiệt là cấp cứu.", "en": "Heatstroke is an emergency." }
+    ],
+    "sections": [
+      {
+        "heading": { "vi": "Phòng ngừa", "en": "Prevention" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Luôn có nước sạch và chỗ râm, thoáng.", "en": "Provide fresh water and a shaded, airy spot." },
+          { "vi": "Thử mặt đường bằng mu bàn tay: nếu bạn thấy quá nóng thì bàn chân bé cũng vậy.", "en": "Test the pavement with the back of your hand: too hot for you is too hot for paws." },
+          { "vi": "Hạn chế vận động mạnh khi trời oi bức.", "en": "Avoid hard exercise in muggy weather." }
+        ]
+      },
+      {
+        "heading": { "vi": "Sơ cứu trên đường đi khám", "en": "First aid on the way to the vet" },
+        "paragraphs": [],
+        "bullets": [
+          { "vi": "Đưa bé vào chỗ mát ngay.", "en": "Move your pet somewhere cool immediately." },
+          { "vi": "Làm ướt cơ thể bằng nước mát (không dùng nước đá) và quạt gió.", "en": "Wet the body with cool (not iced) water and use a fan." },
+          { "vi": "Cho uống từng ngụm nếu bé tỉnh; không đổ nước vào miệng khi bé lơ mơ.", "en": "Offer small sips if alert; never pour water into the mouth of a drowsy pet." },
+          { "vi": "Đến phòng khám ngay cả khi bé có vẻ đã đỡ.", "en": "Go to the clinic even if your pet seems better." }
+        ]
+      }
+    ],
+    "vetSigns": [
+      { "vi": "Thở hổn hển dữ dội, chảy dãi nhiều, lưỡi hoặc lợi đỏ sẫm.", "en": "Intense panting, heavy drooling, dark red tongue or gums." },
+      { "vi": "Loạng choạng, nôn, tiêu chảy.", "en": "Wobbliness, vomiting or diarrhoea." },
+      { "vi": "Co giật hoặc bất tỉnh.", "en": "Seizures or unconsciousness." }
+    ]
+  }
+]

@@ -1,70 +1,80 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Snackbar, Alert } from '@mui/material';
-import {
-  initialPets, initialVaccines, initialWeights, initialVisits,
-  initialReminders, initialCases,
-} from '../data/mockData';
+import { petCareApi, usePetCareQuery } from '../api/petCareApi';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
-// Tạm lưu dữ liệu Thú y thông minh trong localStorage cho tới khi có API backend.
-// Đổi version khi cấu trúc dữ liệu thay đổi để không đọc nhầm dữ liệu cũ.
-const STORAGE_KEY = 'petCareData.v2';
+const emptyData = { pets: [], vaccines: [], weights: [], visits: [], appointments: [], reminders: [] };
 
-const defaultState = {
-  pets: initialPets,
-  vaccines: initialVaccines,
-  weights: initialWeights,
-  visits: initialVisits,
-  reminders: initialReminders,
-  appointments: [],
-  cases: initialCases,
-};
+// Mã lỗi từ server có thông báo riêng trong petCare.data.errors.*
+const ERROR_CODES = ['slot_taken', 'pet_busy', 'doctor_unavailable', 'time_passed', 'invalid_date', 'cannot_cancel'];
 
-const loadState = () => {
+// Id người dùng đã đăng nhập; rỗng = khách, được xem dữ liệu mẫu (chỉ đọc)
+const getOwnerId = () => {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return saved ? { ...defaultState, ...saved } : defaultState;
+    return JSON.parse(localStorage.getItem('user'))?.id || '';
   } catch {
-    return defaultState;
+    return '';
   }
 };
-
-const newId = (prefix) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const PetCareContext = createContext(null);
 
 export const PetCareProvider = ({ children }) => {
-  const [state, setState] = useState(loadState);
+  const { t } = useLanguage();
+  const [ownerId] = useState(getOwnerId);
+  const { data, loading, error, reload, setData } = usePetCareQuery('get_overview', { ownerId });
   const [toast, setToast] = useState(null);
 
-  useEffect(() => {
+  const notify = useCallback(
+    (message, severity = 'success') => setToast({ message, severity, key: Date.now() }),
+    [],
+  );
+
+  // Khách chỉ được xem: báo đăng nhập ngay khi bấm nút, không đợi điền xong form
+  const requireLogin = useCallback(() => {
+    if (!ownerId) notify(t('petCare.data.loginRequired'), 'warning');
+    return Boolean(ownerId);
+  }, [ownerId, notify, t]);
+
+  // Sau khi ghi, tải lại ngầm (không hiện spinner) để lấy cả dữ liệu server tự sinh (cân nặng, nhắc lịch)
+  const refresh = useCallback(async () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Bộ nhớ trình duyệt bị chặn/đầy - vẫn dùng được trong phiên hiện tại
+      const fresh = await petCareApi('get_overview', { ownerId });
+      setData(() => fresh);
+    } catch (err) {
+      console.warn('Cannot refresh pet care data', err);
     }
-  }, [state]);
+  }, [ownerId, setData]);
+
+  // Ghi dữ liệu lên server rồi tải lại. Trả về true nếu thành công; lỗi được báo bằng toast.
+  const write = useCallback(async (action, body) => {
+    if (!requireLogin()) return false;
+    try {
+      await petCareApi(action, { ...body, ownerId });
+      await refresh();
+      return true;
+    } catch (err) {
+      console.error(`petcare.ctr/${action}`, err);
+      notify(t(ERROR_CODES.includes(err.code) ? `petCare.data.errors.${err.code}` : 'petCare.data.saveFailed'), 'error');
+      return false;
+    }
+  }, [ownerId, requireLogin, refresh, notify, t]);
 
   const actions = useMemo(() => ({
-    notify: (message, severity = 'success') => setToast({ message, severity, key: Date.now() }),
-    savePet: (pet) =>
-      setState((s) => ({
-        ...s,
-        pets: pet.id
-          ? s.pets.map((p) => (p.id === pet.id ? { ...p, ...pet } : p))
-          : [...s.pets, { ...pet, id: newId('p'), status: 'healthy' }],
-      })),
-    addVisit: (visit) =>
-      setState((s) => ({ ...s, visits: [{ ...visit, id: newId('h') }, ...s.visits] })),
-    addAppointment: (appointment) =>
-      setState((s) => ({
-        ...s,
-        appointments: [{ ...appointment, id: newId('ap'), status: 'pending' }, ...s.appointments],
-      })),
-    setCaseState: (id, nextState) =>
-      setState((s) => ({ ...s, cases: s.cases.map((c) => (c.id === id ? { ...c, state: nextState } : c)) })),
-  }), []);
+    savePet: ({ id, name, species, breed, sex, birthDate, weight }) =>
+      write('save_pet', { id, name, species, breed, sex, weight, birthDate: birthDate || null }),
+    addVisit: ({ petId, date, detail }) => write('add_visit', { petId, date, detail }),
+    addCareItem: ({ petId, name, date, status, nextDate }) =>
+      write('add_care_item', { petId, name, date, status, nextDate: nextDate || null }),
+    completeCareItem: (id) => write('complete_care_item', { id }),
+    addAppointment: (appointment) => write('create_appointment', appointment),
+    cancelAppointment: (id) => write('cancel_appointment', { id }),
+  }), [write]);
 
-  const value = useMemo(() => ({ ...state, ...actions }), [state, actions]);
+  const value = useMemo(
+    () => ({ ...emptyData, ...data, ownerId, loading, error, reload, notify, requireLogin, ...actions }),
+    [data, ownerId, loading, error, reload, notify, requireLogin, actions],
+  );
 
   return (
     <PetCareContext.Provider value={value}>

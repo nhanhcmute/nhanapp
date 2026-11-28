@@ -46,6 +46,8 @@ builder.Services.AddScoped<ICouponRepo, CouponRepo>();
 builder.Services.AddScoped<IInventoryRepo, InventoryRepo>();
 builder.Services.AddScoped<INotificationRepo, NotificationRepo>();
 builder.Services.AddScoped<ISettingsRepo, SettingsRepo>();
+builder.Services.AddScoped<IPetCareRepo, PetCareRepo>();
+builder.Services.AddScoped<PetCareSeedService>();
 
 // Add Services
 builder.Services.AddSingleton<IImageCompressionService, ImageCompressionService>();
@@ -102,6 +104,12 @@ using (var scope = app.Services.CreateScope())
     var productRepo = scope.ServiceProvider.GetRequiredService<IProductRepo>();
     await productRepo.BackfillThumbnailsAsync();
     await productRepo.BackfillPetTypeAndCategoryAsync();
+}
+
+// Nạp bác sĩ, cẩm nang và dữ liệu mẫu cho Thú y thông minh (chỉ thêm phần còn thiếu)
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<PetCareSeedService>().SeedAsync();
 }
 
 // Configure the HTTP request pipeline

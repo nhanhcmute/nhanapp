@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Box, Typography } from '@mui/material';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import PetsOutlinedIcon from '@mui/icons-material/PetsOutlined';
@@ -9,7 +9,8 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import { PetCareProvider } from '../store/PetCareContext';
+import { PetCareProvider, usePetCare } from '../store/PetCareContext';
+import { DataState, Notice } from './common';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { pc } from '../petCareStyles';
 
@@ -68,6 +69,27 @@ const NavItem = ({ item, label }) => (
     )}
   </Box>
 );
+
+// Các trang dùng hồ sơ thú cưng chờ tải xong mới hiện; cẩm nang và bảng bác sĩ tự tải dữ liệu riêng
+const PetCareContent = () => {
+  const { pathname } = useLocation();
+  const { t } = useLanguage();
+  const { loading, error, reload, ownerId } = usePetCare();
+
+  if (/^\/pet-care\/(articles|vet)(\/|$)/.test(pathname)) return <Outlet />;
+
+  return (
+    <DataState loading={loading} error={error} onRetry={reload}>
+      {!ownerId && (
+        <Notice sx={{ mb: 2 }}>
+          {t('petCare.data.demoNotice')}{' '}
+          <Box component={Link} to="/login" sx={{ color: 'inherit', fontWeight: 800 }}>{t('petCare.data.login')}</Box>
+        </Notice>
+      )}
+      <Outlet />
+    </DataState>
+  );
+};
 
 const PetCareLayout = () => {
   const location = useLocation();
@@ -146,7 +168,7 @@ const PetCareLayout = () => {
             ))}
           </Box>
 
-          <Outlet />
+          <PetCareContent />
         </Box>
       </Box>
     </PetCareProvider>

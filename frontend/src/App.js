@@ -48,6 +48,7 @@ import PetProfilesPage from './features/pet-care/pages/PetProfilesPage';
 import HealthRecordsPage from './features/pet-care/pages/HealthRecordsPage';
 import BookAppointmentPage from './features/pet-care/pages/BookAppointmentPage';
 import HealthArticlesPage from './features/pet-care/pages/HealthArticlesPage';
+import HealthArticleDetailPage from './features/pet-care/pages/HealthArticleDetailPage';
 import VetCasesPage from './features/pet-care/pages/VetCasesPage';
 
 
@@ -156,6 +157,7 @@ function App() {
                 <Route path="health" element={<HealthRecordsPage />} />
                 <Route path="appointments" element={<BookAppointmentPage />} />
                 <Route path="articles" element={<HealthArticlesPage />} />
+                <Route path="articles/:articleId" element={<HealthArticleDetailPage />} />
                 <Route path="vet" element={<AdminRoute element={<VetCasesPage />} />} />
               </Route>
 

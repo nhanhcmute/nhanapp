@@ -1,10 +1,35 @@
 import React from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
-import { SPECIES } from '../data/mockData';
+import { SPECIES } from '../data/constants';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { pc, cardSx, iconBoxSx, tonePill } from '../petCareStyles';
+import { pc, cardSx, iconBoxSx, tonePill, outlineBtnSx } from '../petCareStyles';
+
+// Spinner khi đang tải, thông báo + nút thử lại khi lỗi, còn lại hiện nội dung
+export const DataState = ({ loading, error, onRetry, children }) => {
+  const { t } = useLanguage();
+  if (loading) {
+    return (
+      <Box sx={{ display: 'grid', placeItems: 'center', py: 10 }}>
+        <CircularProgress sx={{ color: pc.primary }} />
+      </Box>
+    );
+  }
+  if (error) {
+    return (
+      <Box sx={{ textAlign: 'center', py: 8 }}>
+        <Typography sx={{ color: pc.muted, mb: 2 }}>{t('petCare.data.loadFailed')}</Typography>
+        <Button sx={outlineBtnSx} onClick={onRetry}>{t('petCare.data.retry')}</Button>
+      </Box>
+    );
+  }
+  return children;
+};
+
+export const EmptyText = ({ children }) => (
+  <Typography sx={{ color: pc.muted, fontSize: 14, py: 5, px: 2, textAlign: 'center' }}>{children}</Typography>
+);
 
 // Breadcrumb + eyebrow + tiêu đề trang + mô tả, có chỗ cho nút hành động bên phải
 export const PageHeader = ({ crumb, eyebrow, title, subtitle, action }) => {
@@ -105,10 +130,3 @@ export const TextLink = ({ to, onClick, children }) => (
     {children} →
   </Box>
 );
-
-// Hiển thị tuổi (số năm) theo ngôn ngữ hiện tại; dữ liệu trống thì hiện "Chưa rõ"
-export const formatAge = (age, t) => {
-  const n = Number(age);
-  if (age === '' || age == null || Number.isNaN(n)) return t('petCare.unknown');
-  return t(n === 1 ? 'petCare.yearOne' : 'petCare.years', { n });
-};

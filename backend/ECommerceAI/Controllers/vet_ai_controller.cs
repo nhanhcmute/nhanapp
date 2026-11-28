@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using ECommerceAI.DTOs.VetAi;
 using ECommerceAI.Services.Interfaces;
+using ECommerceAI.Services.Implementations;
 
 namespace ECommerceAI.Controllers
 {
@@ -43,11 +44,13 @@ namespace ECommerceAI.Controllers
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
                 return 0;
             });
-            if (count >= MaxRequestsPerHour)
+            // Câu hỏi có dấu hiệu cấp cứu được trả lời ngay trên server, không bao giờ bị chặn bởi giới hạn
+            var emergency = GroqVetAiService.IsEmergency(request.Messages.Last().Content);
+            if (!emergency && count >= MaxRequestsPerHour)
             {
                 return StatusCode(429, new { status = 429, message = "Bạn đã hỏi quá nhiều trong 1 giờ, vui lòng thử lại sau.", data = (object?)null });
             }
-            _cache.Set(cacheKey, count + 1, TimeSpan.FromHours(1));
+            if (!emergency) _cache.Set(cacheKey, count + 1, TimeSpan.FromHours(1));
 
             try
             {
