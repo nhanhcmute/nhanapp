@@ -7,7 +7,6 @@
       <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
 
-    <UserSecretsId>d29f37a4-962e-49d5-980f-edc649ce47cf</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

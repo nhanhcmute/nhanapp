@@ -25,6 +25,13 @@ namespace ECommerceAI.Models.Product
 
 
 
+        // Sản phẩm không có biến thể thì tồn kho nằm ở products.quantity, nên cần lưu product_id
+        [BsonElement("product_id")]
+
+        public string? ProductId { get; set; }
+
+
+
         [BsonElement("change_quantity")]
 
         public int ChangeQuantity { get; set; } // âm/dương

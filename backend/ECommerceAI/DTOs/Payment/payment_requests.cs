@@ -4,6 +4,10 @@ namespace ECommerceAI.DTOs.Payment
     {
         public string OrderId { get; set; } = string.Empty;
         public string PaymentMethod { get; set; } = string.Empty; // VNPAY, MOMO, PAYPAL
+
+        // Trang frontend để cổng thanh toán đưa khách quay về (VD: https://<domain>/payment/result).
+        // Chỉ chấp nhận origin nằm trong AllowedOrigins.
+        public string? RedirectUrl { get; set; }
     }
 
     public class PaymentResponse

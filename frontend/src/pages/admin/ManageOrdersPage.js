@@ -4,7 +4,7 @@ import { CSVLink } from 'react-csv';
 import { adminOrderService } from '../../services/adminOrderService';
 import { FaPaw } from 'react-icons/fa';
 import SearchIcon from '@mui/icons-material/Search';
-import { mapOrderStatus, ORDER_STATUS_FILTERS } from '../../utils/orderStatus';
+import { mapOrderStatus, toOrderStatusEnum, ADMIN_STATUS_OPTIONS } from '../../utils/orderStatus';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 // Import ảnh từ thư mục
@@ -32,7 +32,7 @@ function Orders() {
   const [openDetailDialog, setOpenDetailDialog] = useState(false);
   const [loadingOrderDetails, setLoadingOrderDetails] = useState(false);
 
-  const orderStatuses = ORDER_STATUS_FILTERS;
+  const orderStatuses = ADMIN_STATUS_OPTIONS;
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -54,6 +54,8 @@ function Orders() {
             products: [], // Sẽ load từ order items nếu cần
             totalAmount: order.totalAmount,
             status: mapOrderStatus(order.status),
+            // Giữ enum gốc để đổi trạng thái (nhãn tiếng Việt bị trùng: PAID và PROCESSING đều là "Chờ lấy hàng")
+            rawStatus: toOrderStatusEnum(order.status),
             paymentStatus: order.paymentStatus,
             createdAt: order.createdAt,
           }));
@@ -75,20 +77,6 @@ function Orders() {
     fetchOrders();
   }, []);
 
-  // Map status tiếng Việt về enum
-  const mapStatusToEnum = (status) => {
-    const statusMap = {
-      'Chờ thanh toán': 'PENDING_PAYMENT',
-      'Chờ xác nhận': 'PENDING_CONFIRM',
-      'Chờ lấy hàng': 'PROCESSING',
-      'Chờ giao hàng': 'SHIPPING',
-      'Hoàn thành': 'COMPLETED',
-      'Đã Hủy': 'CANCELLED',
-      'Trả hàng/Hoàn tiền': 'CANCELLED',
-    };
-    return statusMap[status] || status;
-  };
-
   const handleSearch = () => {
     const lowercasedQuery = searchQuery.toLowerCase();
     const filtered = orders.filter(order =>
@@ -100,7 +88,7 @@ function Orders() {
 
   const handleOpenDialog = (order) => {
     setSelectedOrder(order);
-    setNewStatus(order.status);
+    setNewStatus(order.rawStatus || '');
     setOpenDialog(true);
   };
 
@@ -404,15 +392,27 @@ function Orders() {
   const handleChangeStatus = async () => {
     if (selectedOrder && newStatus) {
       try {
-        const statusEnum = mapStatusToEnum(newStatus);
+        if (newStatus === selectedOrder.rawStatus) {
+          handleCloseDialog();
+          return;
+        }
+
         const result = await adminOrderService.updateOrder(selectedOrder.id, {
-          status: statusEnum,
+          status: newStatus,
         });
 
         if (result.status === 200) {
-          // Cập nhật trạng thái trong frontend
+          // Lấy trạng thái thật backend trả về (VD: chọn "Đã Hủy" cho đơn đang giao sẽ thành hoàn trả)
+          const savedStatus = toOrderStatusEnum(result.data?.status ?? newStatus);
           const updatedOrders = orders.map(order =>
-            order.id === selectedOrder.id ? { ...order, status: newStatus } : order
+            order.id === selectedOrder.id
+              ? {
+                  ...order,
+                  status: mapOrderStatus(savedStatus),
+                  rawStatus: savedStatus,
+                  paymentStatus: result.data?.paymentStatus ?? order.paymentStatus,
+                }
+              : order
           );
           setOrders(updatedOrders);
           setFilteredOrders(updatedOrders);
@@ -439,7 +439,7 @@ function Orders() {
   const csvData = filteredOrders.map((order) => ({
     id: order.id,
     'customer.name': order.customer?.name || 'N/A',
-    total: order.total || 0,
+    total: order.totalAmount || 0,
     status: order.status || 'N/A',
   }));
   const getStatusColor = (status) => {
@@ -834,9 +834,15 @@ function Orders() {
                   },
                 }}
               >
+                {selectedOrder?.rawStatus && !orderStatuses.some(s => s.value === selectedOrder.rawStatus) && (
+                  // Trạng thái hiện tại (VD: Chờ xác nhận) chỉ để hiển thị, không chọn lại được
+                  <MenuItem value={selectedOrder.rawStatus} disabled>
+                    {(t('checkout.orderStatus')[selectedOrder.status] || selectedOrder.status)}
+                  </MenuItem>
+                )}
                 {orderStatuses.map(status => (
-                  <MenuItem key={status.id} value={status.status}>
-                    {(t('checkout.orderStatus')[status.status] || status.status)}
+                  <MenuItem key={status.value} value={status.value}>
+                    {(t('checkout.orderStatus')[status.label] || status.label)}
                   </MenuItem>
                 ))}
               </Select>

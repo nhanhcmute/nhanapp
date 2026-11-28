@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { orderService } from '../services/orderService';
-import { mapOrderStatus } from '../utils/orderStatus';
+import { mapOrderStatus, toOrderStatusEnum } from '../utils/orderStatus';
 
 const useOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -19,6 +19,9 @@ const useOrders = () => {
           id: order.id,
           orderCode: order.orderCode,
           status: mapOrderStatus(order.status),
+          // Enum gốc để biết đơn còn chờ thanh toán online hay không (hiện nút "Thanh toán MoMo")
+          rawStatus: toOrderStatusEnum(order.status),
+          paymentMethod: order.paymentMethod,
           totalAmount: order.totalAmount,
           createdAt: order.createdAt,
           products: [], // Sẽ được load từ order items nếu cần

@@ -230,6 +230,18 @@ namespace ECommerceAI.Controllers
                         data = (object?)null
                     });
                 }
+                if (product.Status == "Ngừng kinh doanh")
+                {
+                    return BadRequest(new
+                    {
+                        status = 400,
+                        message = "Sản phẩm đã ngừng kinh doanh",
+                        data = (object?)null
+                    });
+                }
+
+                // Sản phẩm không có biến thể thì tồn kho là products.quantity
+                int availableStock = product.Quantity;
                 if (!string.IsNullOrEmpty(request.ProductVariantId))
                 {
                     var variant = await _inventoryRepo.GetProductVariantByIdAsync(request.ProductVariantId);
@@ -243,24 +255,29 @@ namespace ECommerceAI.Controllers
                         });
                     }
                     unitPrice = variant.Price;
-
-                    // Kiểm tra tồn kho
-                    if (variant.StockQuantity < request.Quantity)
-                    {
-                        return BadRequest(new
-                        {
-                            status = 400,
-                            message = $"Chỉ còn {variant.StockQuantity} sản phẩm trong kho",
-                            data = (object?)null
-                        });
-                    }
+                    availableStock = variant.StockQuantity;
                 }
 
-                // Kiểm tra item đã tồn tại chưa
+                // Kiểm tra item đã tồn tại chưa (null và "" đều coi là không có biến thể)
                 var existingItems = await _cartRepo.GetCartItemsAsync(cart.Id);
-                var existingItem = existingItems.FirstOrDefault(i => 
-                    i.ProductId == request.ProductId && 
-                    i.ProductVariantId == request.ProductVariantId);
+                var existingItem = existingItems.FirstOrDefault(i =>
+                    i.ProductId == request.ProductId &&
+                    (i.ProductVariantId ?? string.Empty) == (request.ProductVariantId ?? string.Empty));
+
+                // Kiểm tra tồn kho theo TỔNG số lượng sau khi cộng dồn, không chỉ số lượng thêm lần này
+                var newQuantity = (existingItem?.Quantity ?? 0) + request.Quantity;
+                if (newQuantity > availableStock)
+                {
+                    return BadRequest(new
+                    {
+                        status = 400,
+                        message = availableStock <= 0
+                            ? "Sản phẩm đã hết hàng"
+                            : $"Chỉ còn {availableStock} sản phẩm trong kho" +
+                              (existingItem != null ? $" (giỏ hàng đã có {existingItem.Quantity})" : ""),
+                        data = (object?)null
+                    });
+                }
 
                 if (existingItem != null)
                 {
@@ -328,19 +345,27 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
-                // Kiểm tra tồn kho nếu có variant
+                // Kiểm tra tồn kho: biến thể dùng stock_quantity, sản phẩm thường dùng products.quantity
+                int? availableStock = null;
                 if (!string.IsNullOrEmpty(item.ProductVariantId))
                 {
                     var variant = await _inventoryRepo.GetProductVariantByIdAsync(item.ProductVariantId);
-                    if (variant != null && variant.StockQuantity < request.Quantity)
+                    availableStock = variant?.StockQuantity;
+                }
+                else
+                {
+                    var product = await _productRepo.GetByIdAsync(item.ProductId);
+                    availableStock = product?.Quantity;
+                }
+
+                if (availableStock.HasValue && availableStock.Value < request.Quantity)
+                {
+                    return BadRequest(new
                     {
-                        return BadRequest(new
-                        {
-                            status = 400,
-                            message = $"Chỉ còn {variant.StockQuantity} sản phẩm trong kho",
-                            data = (object?)null
-                        });
-                    }
+                        status = 400,
+                        message = $"Chỉ còn {availableStock.Value} sản phẩm trong kho",
+                        data = (object?)null
+                    });
                 }
 
                 item.Quantity = request.Quantity;

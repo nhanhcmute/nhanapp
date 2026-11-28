@@ -27,7 +27,7 @@ export const adminOrderService = {
     if (paymentStatus) queryParams += `&paymentStatus=${paymentStatus}`;
     if (dateFrom) queryParams += `&dateFrom=${dateFrom}`;
     if (dateTo) queryParams += `&dateTo=${dateTo}`;
-    if (keyword) queryParams += `&keyword=${keyword}`;
+    if (keyword) queryParams += `&keyword=${encodeURIComponent(keyword)}`;
 
     const response = await fetch(`${API_URL}/api/admin/orders?${queryParams}`, {
       method: 'GET',

@@ -28,7 +28,7 @@ const ProductDetail = () => {
   const { t } = useLanguage();
   const { id } = useParams(); 
   const navigate = useNavigate(); 
-  const { addToCart, cart } = useCart();
+  const { addToCart } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -173,24 +173,14 @@ const ProductDetail = () => {
       quantity: 1,
     };
     
-    await addToCart(productToAdd);
-    
-    // Đợi một chút để Firebase cập nhật cart
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    // Chuyển đến trang checkout với sản phẩm đã chọn
-    // Sử dụng cart từ context (sẽ được update từ Firebase)
-    const productId = productToAdd.id;
-    const selectedItems = { [productId]: true };
-    
-    // Lấy cart mới nhất từ localStorage hoặc từ Firebase context
-    // Nếu cart từ context chưa update, vẫn có productToAdd
-    const currentCart = cart.length > 0 ? cart : [productToAdd];
-    
+    // Checkout lấy giỏ mới nhất từ CartContext (đã refresh sau addToCart),
+    // nên chỉ cần truyền sản phẩm được chọn. Thêm thất bại thì không chuyển trang.
+    const added = await addToCart(productToAdd);
+    if (!added) return;
+
     navigate('/checkout', {
       state: {
-        cart: currentCart,
-        selectedItems: selectedItems,
+        selectedItems: { [productToAdd.id]: true },
       }
     });
   };

@@ -38,7 +38,7 @@ Lỗi SSL handshake `error:0A000438:SSL routines::tlsv1 alert internal error` th
 Test connection string này trong MongoDB Compass hoặc mongosh để đảm bảo credentials đúng:
 
 ```
-mongodb+srv://ssnn01:xenlulozo1@nhanapp-cluster.yfdohhl.mongodb.net/pet_shop?retryWrites=true&w=majority
+mongodb+srv://ssnn01:<PASSWORD>@nhanapp-cluster.yfdohhl.mongodb.net/pet_shop?retryWrites=true&w=majority
 ```
 
 ## Code đã fix

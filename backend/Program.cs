@@ -9,14 +9,11 @@ using ECommerceAI.Repositories;
 
 
 
-var builder = WebApplication.CreateBuilder(args);
+// Nạp bí mật từ backend/.env (MONGODB_URI, EmailSettings__SmtpPassword, Groq__ApiKey...) trước khi tạo builder,
+// để chúng đi vào cấu hình như biến môi trường bình thường. Xem backend/.env.example.
+DotEnv.Load();
 
-// csproj tắt GenerateAssemblyInfo nên ASP.NET không tự nạp user-secrets -> nạp thủ công khi chạy local
-// (chứa Groq:ApiKey; đặt bằng: dotnet user-secrets set "Groq:ApiKey" "<key>").
-if (builder.Environment.IsDevelopment())
-{
-    builder.Configuration.AddUserSecrets("d29f37a4-962e-49d5-980f-edc649ce47cf");
-}
+var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
 builder.Services.AddControllers();
@@ -54,6 +51,10 @@ builder.Services.AddScoped<ISettingsRepo, SettingsRepo>();
 builder.Services.AddSingleton<IImageCompressionService, ImageCompressionService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+// Luồng đổi trạng thái đơn hàng dùng chung cho admin / shipper / khách / webhook
+builder.Services.AddScoped<IOrderWorkflowService, OrderWorkflowService>();
+// Cổng thanh toán MoMo (mặc định là môi trường test). MoMo khuyến nghị timeout >= 30s
+builder.Services.AddHttpClient<IMoMoService, MoMoService>(c => c.Timeout = TimeSpan.FromSeconds(35));
 builder.Services.AddSingleton<IOTPCacheService, OTPCacheService>();
 builder.Services.AddScoped<ImportPetsDataService>();
 // Trợ lý thú y AI (Groq). Key: user-secrets "Groq:ApiKey" khi chạy local, biến môi trường Groq__ApiKey khi deploy.

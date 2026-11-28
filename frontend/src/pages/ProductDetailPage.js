@@ -71,9 +71,12 @@ const ProductPage = () => {
   };
 
   // Mua ngay
-  const handleBuyNow = () => {
-    addToCart(product);
-    navigate('/checkout');
+  const handleBuyNow = async () => {
+    // Phải chờ thêm vào giỏ xong và truyền sản phẩm được chọn, nếu không trang Checkout không có món nào để đặt
+    const added = await addToCart(product);
+    if (added) {
+      navigate('/checkout', { state: { selectedItems: { [product.id]: true } } });
+    }
   };
 
   const handleCloseSnackbar = () => {

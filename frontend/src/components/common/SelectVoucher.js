@@ -57,10 +57,11 @@ const SelectVoucher = ({ onVoucherChange, calculateTotalAmount }) => {
       }
 
       setDiscount(discountAmount); // Cập nhật discount
-      onVoucherChange(discountAmount); // Thông báo thay đổi giảm giá cho parent component
+      // Gửi cả mã voucher để trang Checkout lưu vào đơn hàng (trước đây chỉ gửi số tiền nên đơn không có mã)
+      onVoucherChange(discountAmount, voucherCode);
     } else {
       setDiscount(0); // Nếu voucher không hợp lệ, đặt discount = 0
-      onVoucherChange(0);
+      onVoucherChange(0, '');
       alert(t('shop.voucher.invalid'));
     }
   };

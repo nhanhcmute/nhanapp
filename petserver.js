@@ -13,7 +13,7 @@ app.use(cors());
 const db = mysql.createConnection({
   host: 'localhost',
   user: 'root', 
-  password: 'xenlulozo1', 
+  password: process.env.MYSQL_PASSWORD || '', // đặt trong biến môi trường, không ghi thẳng vào code 
   database: 'petshop', 
 });
 

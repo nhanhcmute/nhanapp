@@ -18,6 +18,9 @@ namespace ECommerceAI.Repositories.Interfaces
         Task<order_status_log_model> AddStatusLogAsync(order_status_log_model log);
         Task<IEnumerable<order_status_log_model>> GetStatusLogsAsync(string orderId);
         Task<string> GenerateOrderCodeAsync();
+
+        // Gán shipper atomic, trả về đơn (trạng thái trước khi gán) hoặc null nếu đơn đã có người nhận / không hợp lệ
+        Task<order_model?> TryAssignShipperAsync(string orderId, string shipperId);
     }
 }
 

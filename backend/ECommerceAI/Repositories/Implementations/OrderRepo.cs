@@ -103,6 +103,8 @@ namespace ECommerceAI.Repositories.Implementations
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
+                // Escape để từ khóa có ký tự đặc biệt như "(" hay "+" không làm lỗi regex
+                keyword = System.Text.RegularExpressions.Regex.Escape(keyword.Trim());
                 filter &= filterBuilder.Or(
                     filterBuilder.Regex(o => o.OrderCode, new BsonRegularExpression(keyword, "i")),
                     filterBuilder.Regex(o => o.ShippingFullName, new BsonRegularExpression(keyword, "i")),
@@ -169,6 +171,23 @@ namespace ECommerceAI.Repositories.Implementations
                 TotalCount = (int)totalCount,
                 TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
             };
+        }
+
+        public async Task<order_model?> TryAssignShipperAsync(string orderId, string shipperId)
+        {
+            var fb = Builders<order_model>.Filter;
+            // Điều kiện "chưa có shipper" nằm trong filter để 2 shipper bấm nhận cùng lúc thì chỉ 1 người nhận được
+            var filter = MongoFilterHelpers.ById<order_model>(orderId) &
+                         fb.In(o => o.Status, new[] { OrderStatus.PROCESSING, OrderStatus.PAID, OrderStatus.SHIPPING }) &
+                         fb.Or(fb.Eq("shipper_id", BsonNull.Value), fb.Exists("shipper_id", false), fb.Eq("shipper_id", ""));
+            var update = Builders<order_model>.Update
+                .Set(o => o.ShipperId, shipperId)
+                .Set(o => o.Status, OrderStatus.SHIPPING)
+                .Set(o => o.UpdatedAt, DateTime.UtcNow);
+
+            // Trả về bản ghi TRƯỚC khi cập nhật để biết trạng thái cũ (ghi log)
+            return await _orders.FindOneAndUpdateAsync(filter, update,
+                new FindOneAndUpdateOptions<order_model> { ReturnDocument = ReturnDocument.Before });
         }
 
         public async Task<PaginationResponse<order_model>> GetByShipperIdAsync(string shipperId, int page, int pageSize, OrderStatus? status = null)

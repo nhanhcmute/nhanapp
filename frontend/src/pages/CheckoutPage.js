@@ -30,7 +30,8 @@ import SelectVoucher from '../components/common/SelectVoucher';
 import axios from 'axios';
 import { orderService } from '../services/orderService';
 import { checkoutService } from '../services/checkoutService';
-import { cartService } from '../services/cartService';
+import { useCart } from '../store/CartContext';
+import { paymentService } from '../services/paymentService';
 import { calculateShippingFee, calculateShippingFeeWithAddress } from '../utils/shippingUtils';
 import { FaPaw } from 'react-icons/fa';
 import HomeIcon from '@mui/icons-material/Home';
@@ -61,6 +62,10 @@ const CheckoutPage = () => {
     const product = location.state?.product || null; 
 
     const [cart, setCart] = useState([]);  
+    // Giỏ hàng lấy từ CartContext (luôn là bản mới nhất trên server, có cartItemId),
+    // không dùng bản sao truyền qua location.state vì có thể đã cũ (VD: bấm "Mua ngay")
+    const { cart: contextCart, refreshCart } = useCart();
+    const [submitting, setSubmitting] = useState(false);
     const [selectedItems, setSelectedItems] = useState({});
     const [voucher, setVoucher] = useState('');  
     const [vouchers, setVouchers] = useState([]);  
@@ -338,8 +343,11 @@ const CheckoutPage = () => {
 
 
     useEffect(() => {
-        if (location.state) {
-            setCart(location.state.cart);
+        setCart(contextCart || []);
+    }, [contextCart]);
+
+    useEffect(() => {
+        if (location.state?.selectedItems) {
             setSelectedItems(location.state.selectedItems);
         }
 
@@ -356,6 +364,9 @@ const CheckoutPage = () => {
     };
 
     const handleConfirmPayment = async () => {
+        // Chặn bấm 2 lần liên tiếp tạo ra 2 đơn trùng
+        if (submitting) return;
+
         if (!cart || cart.length === 0) {
             alert(t('checkout.pay.emptyCartAlert'));
             navigate('/cart');
@@ -376,13 +387,16 @@ const CheckoutPage = () => {
         const shippingFeeValue = Number(shippingFee) || 0;
         const discountValue = Number(discount) || 0;
 
+        setSubmitting(true);
         try {
             // Map payment method từ frontend sang backend
+            // Hiện chỉ tích hợp MoMo (môi trường test). Trang MoMo "payWithMethod" cho chọn ví,
+            // thẻ ATM hoặc thẻ quốc tế nên cả 3 lựa chọn online đều đi qua MoMo. Có VNPAY thì đổi lại.
             const paymentMethodMap = {
                 'cash': 'COD',
                 'wallet': 'MOMO',
-                'bank': 'VNPAY',
-                'credit-card': 'VNPAY',
+                'bank': 'MOMO',
+                'credit-card': 'MOMO',
             };
             const backendPaymentMethod = paymentMethodMap[paymentMethod] || 'COD';
 
@@ -398,6 +412,12 @@ const CheckoutPage = () => {
                 paymentMethod: backendPaymentMethod,
                 shippingMethodId: backendShippingMethod, // TODO: Cần lấy shipping method ID thực tế
                 couponCode: voucher || null,
+                // Backend chỉ đặt đúng các món được tick (trước đây đặt cả giỏ)
+                selectedProductIds: selectedProducts.map((p) => p.id),
+                // Phí ship tính theo khoảng cách và giảm giá voucher (Firebase) được tính ở frontend,
+                // gửi lên để tổng tiền đơn khớp với số khách nhìn thấy
+                shippingFee: shippingFeeValue,
+                discountAmount: discountValue,
                 shippingAddress: {
                     fullName: defaultAddress.fullName,
                     phone: defaultAddress.phone,
@@ -413,16 +433,20 @@ const CheckoutPage = () => {
             const result = await orderService.createOrder(orderData);
 
             if (result.status === 200) {
+                // Backend đã xóa các món vừa đặt khỏi giỏ, chỉ cần tải lại giỏ (cập nhật cả badge ở Header)
+                await refreshCart();
+
+                // Thanh toán online: tạo link MoMo rồi chuyển sang trang MoMo, kết quả xem ở /payment/result
+                const orderId = result.data?.orderId;
+                if (backendPaymentMethod !== 'COD' && orderId) {
+                    const paymentError = await paymentService.redirectToMoMo(orderId);
+                    if (!paymentError) return; // trình duyệt đang chuyển sang MoMo
+                    alert(`Đã tạo đơn hàng nhưng chưa mở được trang thanh toán: ${paymentError}. Bạn có thể thanh toán lại trong mục Đơn hàng.`);
+                    navigate('/orders');
+                    return;
+                }
+
                 alert(t('checkout.pay.success'));
-
-                // Xóa các sản phẩm đã chọn khỏi giỏ hàng
-                await Promise.all(
-                    selectedProducts
-                        .filter(product => product.cartItemId)
-                        .map(product => cartService.removeItem(product.cartItemId))
-                );
-
-                // Chuyển hướng đến trang danh sách đơn hàng
                 navigate('/orders');
             } else {
                 alert(result.message || t('checkout.pay.createFailed'));
@@ -430,6 +454,8 @@ const CheckoutPage = () => {
         } catch (error) {
             console.error('Lỗi khi xử lý thanh toán:', error);
             alert(t('checkout.pay.retry'));
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -760,7 +786,10 @@ const CheckoutPage = () => {
                             </Typography>
                         </Box>
                         <SelectVoucher
-                            onVoucherChange={(discount) => setDiscount(discount)}
+                            onVoucherChange={(discount, code) => {
+                                setDiscount(discount);
+                                setVoucher(code || '');
+                            }}
                             calculateTotalAmount={calculateTotalAmount}
                         />
                     </Paper>
@@ -937,6 +966,7 @@ const CheckoutPage = () => {
                             variant="contained"
                             fullWidth
                             onClick={handleConfirmPayment}
+                            disabled={submitting}
                             startIcon={<ShoppingCartCheckoutIcon />}
                             sx={{
                                 backgroundColor: '#ff6b81',

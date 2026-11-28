@@ -10,7 +10,7 @@ app.use(cors());
 const db = mysql.createConnection({
   host: 'localhost', // Thay bằng host MySQL cloud
   user: 'root',        // Tên đăng nhập MySQL
-  password: 'xenlulozo1',    // Mật khẩu MySQL
+  password: process.env.MYSQL_PASSWORD || '',    // Mật khẩu MySQL
   database: 'petshop',          // Tên database
 });
 

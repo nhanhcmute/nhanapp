@@ -21,6 +21,7 @@ import ProductList from './pages/ProductList';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderPage from './pages/OrderPage';
+import PaymentResultPage from './pages/PaymentResultPage';
 import AddressPage from './pages/AddressPage';
 import Bank from './pages/Bank';
 import Alerts from './pages/Alerts';
@@ -138,6 +139,8 @@ function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/privacy" element={<Privacy />} />
+              {/* MoMo chuyển khách về đây sau khi thanh toán; backend kiểm tra chữ ký nên không cần đăng nhập */}
+              <Route path="/payment/result" element={<PaymentResultPage />} />
               <Route path="/" element={<ProductsGrid title="Danh Sách Sản Phẩm" />} />
               <Route path="/productdetail/:id" element={<ProductDetail />} />
               <Route path="/cats" element={<Cats />} />

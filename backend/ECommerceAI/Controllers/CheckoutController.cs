@@ -84,37 +84,15 @@ namespace ECommerceAI.Controllers
                     }
                 }
 
-                // Tính discount từ coupon
+                // Tính discount từ coupon (dùng chung logic với lúc tạo đơn để 2 bên ra cùng 1 số)
                 decimal discountAmount = 0;
-                coupon_model? coupon = null;
                 if (!string.IsNullOrEmpty(request.CouponCode))
                 {
-                    coupon = await _couponRepo.GetByCodeAsync(request.CouponCode);
-                    if (coupon != null && coupon.Status == "active")
-                    {
-                        var now = DateTime.UtcNow;
-                        if (now >= coupon.StartDate && now <= coupon.EndDate)
-                        {
-                            if (subtotal >= coupon.MinOrderAmount)
-                            {
-                                if (coupon.DiscountType == DiscountType.PERCENT)
-                                {
-                                    discountAmount = subtotal * (coupon.DiscountValue / 100);
-                                    if (coupon.MaxDiscountAmount.HasValue && discountAmount > coupon.MaxDiscountAmount.Value)
-                                    {
-                                        discountAmount = coupon.MaxDiscountAmount.Value;
-                                    }
-                                }
-                                else
-                                {
-                                    discountAmount = coupon.DiscountValue;
-                                }
-                            }
-                        }
-                    }
+                    var coupon = await _couponRepo.GetByCodeAsync(request.CouponCode);
+                    discountAmount = OrderController.CalculateCouponDiscount(coupon, subtotal) ?? 0;
                 }
 
-                var totalAmount = subtotal + shippingFee - discountAmount;
+                var totalAmount = Math.Max(0, subtotal + shippingFee - discountAmount);
 
                 return Ok(new
                 {

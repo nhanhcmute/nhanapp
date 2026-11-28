@@ -1,5 +1,7 @@
 # ⚡ Quick Start - Bắt Đầu Nhanh
 
+> ⚠️ **Tài liệu này đã cũ** (vd. file `appsettings.Example.json` không còn). Hướng dẫn mới nhất: [HUONG_DAN_CHAY_DU_AN.md](HUONG_DAN_CHAY_DU_AN.md)
+
 ## 📋 Checklist Trước Khi Bắt Đầu
 
 - [ ] Đã đọc `BUILD_FULL_ECOMMERCE_AI_PROJECT.md`

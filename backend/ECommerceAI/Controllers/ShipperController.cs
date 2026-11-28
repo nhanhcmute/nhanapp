@@ -13,12 +13,14 @@ namespace ECommerceAI.Controllers
     {
         private readonly IOrderRepo _orderRepo;
         private readonly INotificationService _notificationService;
+        private readonly IOrderWorkflowService _workflow;
         private readonly ILogger<ShipperController> _logger;
 
-        public ShipperController(IOrderRepo orderRepo, INotificationService notificationService, ILogger<ShipperController> logger)
+        public ShipperController(IOrderRepo orderRepo, INotificationService notificationService, IOrderWorkflowService workflow, ILogger<ShipperController> logger)
         {
             _orderRepo = orderRepo;
             _notificationService = notificationService;
+            _workflow = workflow;
             _logger = logger;
         }
 
@@ -49,47 +51,62 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(shipperId))
+                {
+                    return BadRequest(new { status = 400, message = "shipperId là bắt buộc" });
+                }
+
                 var order = await _orderRepo.GetByIdAsync(id);
                 if (order == null)
                 {
                     return NotFound(new { status = 404, message = "Order not found" });
                 }
 
-                // Chấp nhận cả PROCESSING và PAID
-                if (order.Status != OrderStatus.PROCESSING && order.Status != OrderStatus.PAID)
+                // Đơn PAID chưa từng qua bước xác nhận nên trừ kho tại đây (idempotent, đơn đã trừ thì bỏ qua)
+                if (order.Status == OrderStatus.PAID)
                 {
-                    return BadRequest(new { status = 400, message = $"Order is not available for shipping. Current status: {order.Status}" });
+                    var stockError = await _workflow.DeductStockAsync(order);
+                    if (stockError != null)
+                    {
+                        return BadRequest(new { status = 400, message = stockError });
+                    }
                 }
 
-                if (!string.IsNullOrEmpty(order.ShipperId))
+                // Gán shipper atomic: nếu 2 shipper cùng nhận thì chỉ người đầu tiên thành công
+                var before = await _orderRepo.TryAssignShipperAsync(id, shipperId);
+                if (before == null)
                 {
-                    return BadRequest(new { status = 400, message = "Order already assigned to another shipper" });
+                    var latest = await _orderRepo.GetByIdAsync(id);
+                    var msg = latest != null && !string.IsNullOrEmpty(latest.ShipperId)
+                        ? "Order already assigned to another shipper"
+                        : $"Order is not available for shipping. Current status: {latest?.Status}";
+                    return BadRequest(new { status = 400, message = msg });
                 }
 
+                order = before;
                 order.ShipperId = shipperId;
                 order.Status = OrderStatus.SHIPPING;
-                order.UpdatedAt = DateTime.UtcNow;
 
-                await _orderRepo.UpdateAsync(id, order);
-
-                // Log status
+                // Log status (dùng trạng thái thật trước khi nhận, không mặc định PROCESSING)
                 await _orderRepo.AddStatusLogAsync(new order_status_log_model
                 {
                     OrderId = id,
-                    OldStatus = OrderStatus.PROCESSING,
+                    OldStatus = before.Status,
                     NewStatus = OrderStatus.SHIPPING,
                     ChangedByUserId = shipperId,
                     Note = "Shipper accepted order"
                 });
 
-                // Create Notification
-                await _notificationService.CreateNotificationAsync(
-                    order.CustomerId,
-                    "Đơn hàng đang được giao",
-                    $"Đơn hàng #{order.OrderCode} đã được shipper tiếp nhận và đang trên đường giao đến bạn.",
-                    "ORDER_STATUS",
-                    $"/orders/{id}"
-                );
+                if (!string.IsNullOrEmpty(order.CustomerId))
+                {
+                    await _notificationService.CreateNotificationAsync(
+                        order.CustomerId,
+                        "Đơn hàng đang được giao",
+                        $"Đơn hàng #{order.OrderCode} đã được shipper tiếp nhận và đang trên đường giao đến bạn.",
+                        "ORDER_STATUS",
+                        $"/orders/{id}"
+                    );
+                }
 
                 return Ok(new { status = 200, message = "Order accepted successfully", data = order });
             }
@@ -134,39 +151,17 @@ namespace ECommerceAI.Controllers
 
                 if (order.ShipperId != shipperId)
                 {
-                    return Forbid();
+                    // Forbid() cần authentication scheme (dự án chưa cấu hình) nên sẽ ném lỗi 500, trả 403 trực tiếp
+                    return StatusCode(403, new { status = 403, message = "You can only complete your own orders" });
                 }
 
-                if (order.Status != OrderStatus.SHIPPING)
+                // Hoàn tất qua workflow để cập nhật cả payment record (COD: thu tiền khi giao)
+                var result = await _workflow.CompleteAsync(order, shipperId, "Order delivered successfully");
+                if (!result.Success)
                 {
-                    return BadRequest(new { status = 400, message = "Order is not in shipping status" });
+                    return StatusCode(result.StatusCode, new { status = result.StatusCode, message = result.Message });
                 }
-
-                var oldStatus = order.Status;
-                order.Status = OrderStatus.COMPLETED;
-                order.PaymentStatus = PaymentStatus.PAID; // Giả sử COD thì thu tiền luôn
-                order.UpdatedAt = DateTime.UtcNow;
-
-                await _orderRepo.UpdateAsync(id, order);
-
-                // Log status
-                await _orderRepo.AddStatusLogAsync(new order_status_log_model
-                {
-                    OrderId = id,
-                    OldStatus = oldStatus,
-                    NewStatus = OrderStatus.COMPLETED,
-                    ChangedByUserId = shipperId,
-                    Note = "Order delivered successfully"
-                });
-
-                // Create Notification
-                await _notificationService.CreateNotificationAsync(
-                    order.CustomerId,
-                    "Giao hàng thành công",
-                    $"Đơn hàng #{order.OrderCode} đã được giao thành công. Cảm ơn bạn đã mua sắm!",
-                    "ORDER_STATUS",
-                    $"/orders/{id}"
-                );
+                order = result.Order!;
 
                 return Ok(new { status = 200, message = "Order completed successfully", data = order });
             }
@@ -250,7 +245,7 @@ namespace ECommerceAI.Controllers
 
                 if (order.ShipperId != shipperId)
                 {
-                    return Forbid();
+                    return StatusCode(403, new { status = 403, message = "You can only update your own orders" });
                 }
 
                 if (order.Status != OrderStatus.SHIPPING)
@@ -259,11 +254,13 @@ namespace ECommerceAI.Controllers
                 }
 
                 var oldStatus = order.Status;
-                // Chuyển về PENDING_CONFIRM để Admin xử lý lại hoặc CANCELLED tùy logic
-                // Ở đây tạm chuyển về PENDING_CONFIRM để Admin gọi lại khách
+                // Chuyển về PENDING_CONFIRM để Admin gọi lại khách rồi xác nhận lại hoặc hủy.
+                // Kho đã trừ vẫn giữ nguyên: xác nhận lại sẽ không trừ lần 2, hủy sẽ hoàn kho (xem OrderWorkflowService).
                 order.Status = OrderStatus.PENDING_CONFIRM; 
                 order.ShipperId = null; // Bỏ shipper để người khác có thể nhận hoặc admin xử lý
-                order.Note += $"\n[Shipper Failed]: {reason}";
+                order.Note = string.IsNullOrEmpty(order.Note)
+                    ? $"[Shipper Failed]: {reason}"
+                    : $"{order.Note}\n[Shipper Failed]: {reason}";
                 order.UpdatedAt = DateTime.UtcNow;
 
                 await _orderRepo.UpdateAsync(id, order);

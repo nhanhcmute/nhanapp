@@ -1,5 +1,7 @@
 # 📦 Setup Guide - Hướng Dẫn Cài Đặt
 
+> ⚠️ **Tài liệu này đã cũ** (vd. file `appsettings.Example.json` không còn). Hướng dẫn mới nhất: [HUONG_DAN_CHAY_DU_AN.md](HUONG_DAN_CHAY_DU_AN.md)
+
 ## Yêu Cầu Hệ Thống
 
 ### Frontend

@@ -14,6 +14,11 @@ namespace ECommerceAI.Controllers
     [Route("api/orders")]
     public class OrderController : ControllerBase
     {
+        private static readonly HashSet<string> SupportedPaymentMethods = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "COD", "VNPAY", "MOMO", "PAYPAL"
+        };
+
         private readonly IOrderRepo _orderRepo;
         private readonly ICartRepo _cartRepo;
         private readonly IProductRepo _productRepo;
@@ -21,6 +26,7 @@ namespace ECommerceAI.Controllers
         private readonly IShippingRepo _shippingRepo;
         private readonly ICouponRepo _couponRepo;
         private readonly INotificationService _notificationService;
+        private readonly IOrderWorkflowService _workflow;
         private readonly ILogger<OrderController> _logger;
 
         public OrderController(
@@ -31,6 +37,7 @@ namespace ECommerceAI.Controllers
             IShippingRepo shippingRepo,
             ICouponRepo couponRepo,
             INotificationService notificationService,
+            IOrderWorkflowService workflow,
             ILogger<OrderController> logger)
         {
             _orderRepo = orderRepo;
@@ -40,101 +47,190 @@ namespace ECommerceAI.Controllers
             _shippingRepo = shippingRepo;
             _couponRepo = couponRepo;
             _notificationService = notificationService;
+            _workflow = workflow;
             _logger = logger;
         }
 
+        private IActionResult Bad(string message) => BadRequest(new
+        {
+            status = 400,
+            message,
+            data = (object?)null
+        });
+
         /// <summary>
-        /// POST /api/orders - Tạo đơn hàng
+        /// Tính giảm giá theo coupon trong Mongo. Trả về null nếu không áp dụng được.
+        /// Dùng chung logic với CheckoutController.Preview.
+        /// </summary>
+        public static decimal? CalculateCouponDiscount(coupon_model? coupon, decimal subtotal)
+        {
+            if (coupon == null || coupon.Status != "active") return null;
+
+            var now = DateTime.UtcNow;
+            if (now < coupon.StartDate || now > coupon.EndDate) return null;
+            if (subtotal < coupon.MinOrderAmount) return null;
+            // Hết lượt sử dụng
+            if (coupon.UsageLimit.HasValue && coupon.UsedCount >= coupon.UsageLimit.Value) return null;
+
+            decimal discount;
+            if (coupon.DiscountType == DiscountType.PERCENT)
+            {
+                discount = subtotal * (coupon.DiscountValue / 100);
+                if (coupon.MaxDiscountAmount.HasValue && discount > coupon.MaxDiscountAmount.Value)
+                {
+                    discount = coupon.MaxDiscountAmount.Value;
+                }
+            }
+            else
+            {
+                discount = coupon.DiscountValue;
+            }
+
+            // Giảm giá không được vượt quá tiền hàng (tránh tổng tiền âm)
+            return Math.Clamp(discount, 0, subtotal);
+        }
+
+        /// <summary>
+        /// POST /api/orders - Tạo đơn hàng từ các sản phẩm được chọn trong giỏ
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] CreateOrderRequest request, [FromQuery] string? customerId, [FromQuery] string? sessionId)
         {
             try
             {
+                if (string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(sessionId))
+                {
+                    return Bad("Thiếu customerId hoặc sessionId");
+                }
+
+                if (request == null) return Bad("Dữ liệu đặt hàng không hợp lệ");
+
+                var paymentMethod = (request.PaymentMethod ?? string.Empty).Trim().ToUpper();
+                if (!SupportedPaymentMethods.Contains(paymentMethod))
+                {
+                    return Bad("Phương thức thanh toán không hợp lệ");
+                }
+
+                var address = request.ShippingAddress;
+                if (address == null ||
+                    string.IsNullOrWhiteSpace(address.FullName) ||
+                    string.IsNullOrWhiteSpace(address.Phone) ||
+                    (string.IsNullOrWhiteSpace(address.AddressLine) && string.IsNullOrWhiteSpace(address.City)))
+                {
+                    return Bad("Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ giao hàng");
+                }
+
                 // Lấy cart
                 var cart = await _cartRepo.FindActiveCartAsync(customerId, sessionId);
+                if (cart == null) return Bad("Giỏ hàng trống");
 
-                if (cart == null)
+                var allItems = (await _cartRepo.GetCartItemsAsync(cart.Id)).ToList();
+                if (!allItems.Any()) return Bad("Giỏ hàng trống");
+
+                // Trước đây luôn đặt cả giỏ dù khách chỉ tick vài món, rồi chuyển cả giỏ sang
+                // converted_to_order -> các món không tick bị mất. Giờ chỉ lấy đúng món được chọn.
+                var items = allItems;
+                if (request.SelectedProductIds != null && request.SelectedProductIds.Count > 0)
                 {
-                    return BadRequest(new
-                    {
-                        status = 400,
-                        message = "Giỏ hàng trống",
-                        data = (object?)null
-                    });
+                    var selected = new HashSet<string>(request.SelectedProductIds);
+                    items = allItems.Where(i => selected.Contains(i.ProductId)).ToList();
                 }
+                if (!items.Any()) return Bad("Không có sản phẩm nào được chọn để đặt hàng");
 
-                var items = await _cartRepo.GetCartItemsAsync(cart.Id);
-                if (!items.Any())
-                {
-                    return BadRequest(new
-                    {
-                        status = 400,
-                        message = "Giỏ hàng trống",
-                        data = (object?)null
-                    });
-                }
+                // Batch load sản phẩm + biến thể (tránh N+1)
+                var productsDict = await _productRepo.GetByIdsAsync(items.Select(i => i.ProductId).Distinct());
+                var variantIds = items.Where(i => !string.IsNullOrEmpty(i.ProductVariantId))
+                    .Select(i => i.ProductVariantId!).Distinct().ToList();
+                var variantsDict = variantIds.Count > 0
+                    ? await _inventoryRepo.GetVariantsByIdsAsync(variantIds)
+                    : new Dictionary<string, product_variant_model>();
 
-                // Tính toán giá
-                decimal subtotal = 0;
+                // Kiểm tra sản phẩm còn bán và đủ hàng (kho thật sự bị trừ khi admin xác nhận / khách thanh toán)
                 foreach (var item in items)
                 {
-                    subtotal += item.Quantity * item.UnitPrice;
-                }
-
-                decimal shippingFee = 0;
-                if (!string.IsNullOrEmpty(request.ShippingMethodId))
-                {
-                    var shippingMethod = await _shippingRepo.GetByIdAsync(request.ShippingMethodId);
-                    if (shippingMethod != null && shippingMethod.IsActive)
+                    if (!productsDict.TryGetValue(item.ProductId, out var product))
                     {
-                        shippingFee = shippingMethod.BaseFee;
+                        return Bad("Có sản phẩm trong giỏ không còn tồn tại, vui lòng xóa khỏi giỏ hàng");
+                    }
+                    if (product.Status == "Ngừng kinh doanh")
+                    {
+                        return Bad($"Sản phẩm \"{product.Name}\" đã ngừng kinh doanh");
+                    }
+
+                    int available;
+                    if (!string.IsNullOrEmpty(item.ProductVariantId))
+                    {
+                        if (!variantsDict.TryGetValue(item.ProductVariantId, out var variant))
+                        {
+                            return Bad($"Biến thể của sản phẩm \"{product.Name}\" không còn tồn tại");
+                        }
+                        available = variant.StockQuantity;
+                    }
+                    else
+                    {
+                        available = product.Quantity;
+                    }
+
+                    if (item.Quantity > available)
+                    {
+                        return Bad(available <= 0
+                            ? $"Sản phẩm \"{product.Name}\" đã hết hàng"
+                            : $"Sản phẩm \"{product.Name}\" chỉ còn {available} sản phẩm trong kho");
                     }
                 }
 
+                // Tính toán giá
+                decimal subtotal = items.Sum(i => i.Quantity * i.UnitPrice);
+
+                // Phí ship: ưu tiên shipping method trong DB; frontend hiện gửi mã "standard"/"express"
+                // (không phải id) và tự tính phí theo khoảng cách, nên khi không tìm thấy method thì dùng phí frontend gửi lên
+                decimal shippingFee = 0;
+                var shippingMethod = string.IsNullOrEmpty(request.ShippingMethodId)
+                    ? null
+                    : await _shippingRepo.GetByIdAsync(request.ShippingMethodId);
+                if (shippingMethod != null && shippingMethod.IsActive)
+                {
+                    shippingFee = shippingMethod.BaseFee;
+                }
+                else if (request.ShippingFee.HasValue)
+                {
+                    shippingFee = Math.Max(0, request.ShippingFee.Value);
+                }
+
+                // Giảm giá: coupon trong Mongo do backend tự tính; voucher chỉ có ở Firebase thì dùng số frontend gửi
                 decimal discountAmount = 0;
                 coupon_model? coupon = null;
                 if (!string.IsNullOrEmpty(request.CouponCode))
                 {
                     coupon = await _couponRepo.GetByCodeAsync(request.CouponCode);
-                    if (coupon != null && coupon.Status == "active")
-                    {
-                        var now = DateTime.UtcNow;
-                        if (now >= coupon.StartDate && now <= coupon.EndDate && subtotal >= coupon.MinOrderAmount)
-                        {
-                            if (coupon.DiscountType == DiscountType.PERCENT)
-                            {
-                                discountAmount = subtotal * (coupon.DiscountValue / 100);
-                                if (coupon.MaxDiscountAmount.HasValue && discountAmount > coupon.MaxDiscountAmount.Value)
-                                {
-                                    discountAmount = coupon.MaxDiscountAmount.Value;
-                                }
-                            }
-                            else
-                            {
-                                discountAmount = coupon.DiscountValue;
-                            }
-                        }
-                    }
                 }
 
-                var totalAmount = subtotal + shippingFee - discountAmount;
+                if (coupon != null)
+                {
+                    discountAmount = CalculateCouponDiscount(coupon, subtotal) ?? 0;
+                }
+                else if (request.DiscountAmount.HasValue)
+                {
+                    discountAmount = Math.Clamp(request.DiscountAmount.Value, 0, subtotal);
+                }
+
+                var totalAmount = Math.Max(0, subtotal + shippingFee - discountAmount);
 
                 // Tạo order
                 var order = new order_model
                 {
                     CustomerId = customerId,
-                    Status = request.PaymentMethod.ToUpper() == "COD" ? OrderStatus.PENDING_CONFIRM : OrderStatus.PENDING_PAYMENT,
-                    PaymentMethod = request.PaymentMethod,
+                    Status = paymentMethod == "COD" ? OrderStatus.PENDING_CONFIRM : OrderStatus.PENDING_PAYMENT,
+                    PaymentMethod = paymentMethod,
                     PaymentStatus = PaymentStatus.NONE,
                     ShippingMethodId = request.ShippingMethodId,
-                    ShippingFullName = request.ShippingAddress.FullName,
-                    ShippingPhone = request.ShippingAddress.Phone,
-                    ShippingAddressLine = request.ShippingAddress.AddressLine,
-                    ShippingWard = request.ShippingAddress.Ward,
-                    ShippingDistrict = request.ShippingAddress.District,
-                    ShippingCity = request.ShippingAddress.City,
-                    ShippingCountry = request.ShippingAddress.Country,
+                    ShippingFullName = address.FullName.Trim(),
+                    ShippingPhone = address.Phone.Trim(),
+                    ShippingAddressLine = address.AddressLine,
+                    ShippingWard = address.Ward,
+                    ShippingDistrict = address.District,
+                    ShippingCity = address.City,
+                    ShippingCountry = string.IsNullOrEmpty(address.Country) ? "Vietnam" : address.Country,
                     SubtotalAmount = subtotal,
                     ShippingFee = shippingFee,
                     DiscountAmount = discountAmount,
@@ -144,24 +240,21 @@ namespace ECommerceAI.Controllers
 
                 order = await _orderRepo.CreateAsync(order);
 
-                // Thêm order items
+                // Thêm order items (snapshot tên, sku, giá)
                 foreach (var cartItem in items)
                 {
-                    var product = await _productRepo.GetByIdAsync(cartItem.ProductId);
+                    productsDict.TryGetValue(cartItem.ProductId, out var product);
                     string productName = product?.Name ?? "Unknown";
                     string sku = product?.Sku ?? "";
 
-                    if (!string.IsNullOrEmpty(cartItem.ProductVariantId))
+                    if (!string.IsNullOrEmpty(cartItem.ProductVariantId) &&
+                        variantsDict.TryGetValue(cartItem.ProductVariantId, out var variant))
                     {
-                        var variant = await _inventoryRepo.GetProductVariantByIdAsync(cartItem.ProductVariantId);
-                        if (variant != null)
-                        {
-                            productName += $" - {variant.VariantName}";
-                            sku = variant.Sku;
-                        }
+                        productName += $" - {variant.VariantName}";
+                        sku = variant.Sku;
                     }
 
-                    var orderItem = new order_item_model
+                    await _orderRepo.AddOrderItemAsync(new order_item_model
                     {
                         OrderId = order.Id,
                         ProductId = cartItem.ProductId,
@@ -171,49 +264,53 @@ namespace ECommerceAI.Controllers
                         Quantity = cartItem.Quantity,
                         UnitPrice = cartItem.UnitPrice,
                         TotalPrice = cartItem.Quantity * cartItem.UnitPrice
-                    };
-
-                    await _orderRepo.AddOrderItemAsync(orderItem);
+                    });
                 }
 
                 // Lưu coupon nếu có
                 if (coupon != null && discountAmount > 0)
                 {
-                    var orderCoupon = new order_coupon_model
+                    await _couponRepo.CreateOrderCouponAsync(new order_coupon_model
                     {
                         OrderId = order.Id,
                         CouponId = coupon.Id,
                         DiscountAmount = discountAmount
-                    };
-                    await _couponRepo.CreateOrderCouponAsync(orderCoupon);
+                    });
 
-                    // Tăng used_count
                     coupon.UsedCount++;
                     await _couponRepo.UpdateAsync(coupon.Id, coupon);
                 }
 
                 // Log status
-                var statusLog = new order_status_log_model
+                await _orderRepo.AddStatusLogAsync(new order_status_log_model
                 {
                     OrderId = order.Id,
                     OldStatus = null,
                     NewStatus = order.Status,
                     ChangedByUserId = customerId
-                };
-                await _orderRepo.AddStatusLogAsync(statusLog);
+                });
 
-                // Create Notification
-                await _notificationService.CreateNotificationAsync(
-                    customerId,
-                    "Đặt hàng thành công",
-                    $"Đơn hàng #{order.OrderCode} đã được tạo thành công.",
-                    "ORDER_STATUS",
-                    $"/orders/{order.Id}"
-                );
+                if (!string.IsNullOrEmpty(customerId))
+                {
+                    await _notificationService.CreateNotificationAsync(
+                        customerId,
+                        "Đặt hàng thành công",
+                        $"Đơn hàng #{order.OrderCode} đã được tạo thành công.",
+                        "ORDER_STATUS",
+                        $"/orders/{order.Id}"
+                    );
+                }
 
-                // Đánh dấu cart đã chuyển thành order
-                cart.Status = "converted_to_order";
-                await _cartRepo.UpdateAsync(cart.Id, cart);
+                // Xóa các món đã đặt khỏi giỏ; chỉ đóng giỏ khi không còn món nào
+                foreach (var cartItem in items)
+                {
+                    await _cartRepo.DeleteCartItemAsync(cartItem.Id);
+                }
+                if (items.Count == allItems.Count)
+                {
+                    cart.Status = "converted_to_order";
+                    await _cartRepo.UpdateAsync(cart.Id, cart);
+                }
 
                 return Ok(new
                 {
@@ -375,84 +472,25 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
-                // Kiểm tra quyền
-                if (!string.IsNullOrEmpty(customerId) && order.CustomerId != customerId)
+                // Chỉ chủ đơn mới được hủy. Không dùng Forbid() vì dự án chưa cấu hình
+                // authentication scheme, Forbid() sẽ ném exception và trả 500.
+                if (!string.IsNullOrEmpty(order.CustomerId) && order.CustomerId != customerId)
                 {
-                    return Forbid();
-                }
-
-                // Chỉ cho phép hủy nếu đơn ở trạng thái phù hợp
-                if (order.Status != OrderStatus.PENDING_PAYMENT && 
-                    order.Status != OrderStatus.PENDING_CONFIRM &&
-                    order.Status != OrderStatus.PAID)
-                {
-                    return BadRequest(new
+                    return StatusCode(403, new
                     {
-                        status = 400,
-                        message = "Không thể hủy đơn hàng ở trạng thái này",
+                        status = 403,
+                        message = "Bạn không có quyền hủy đơn hàng này",
                         data = (object?)null
                     });
                 }
 
-                var oldStatus = order.Status;
-                order.Status = OrderStatus.CANCELLED;
-                order.UpdatedAt = DateTime.UtcNow;
-                await _orderRepo.UpdateAsync(orderId, order);
-
-                // Log status
-                var statusLog = new order_status_log_model
+                // Workflow lo việc hoàn kho (nếu đã trừ), chuyển thanh toán sang hoàn tiền (nếu đã trả), log và thông báo
+                var result = await _workflow.CancelAsync(order, customerId, "Khách hàng yêu cầu hủy", byCustomer: true);
+                return StatusCode(result.StatusCode, new
                 {
-                    OrderId = orderId,
-                    OldStatus = oldStatus,
-                    NewStatus = OrderStatus.CANCELLED,
-                    ChangedByUserId = customerId,
-                    Note = "Khách hàng yêu cầu hủy"
-                };
-                await _orderRepo.AddStatusLogAsync(statusLog);
-
-                // Create Notification
-                await _notificationService.CreateNotificationAsync(
-                    order.CustomerId,
-                    "Đơn hàng đã hủy",
-                    $"Đơn hàng #{order.OrderCode} đã được hủy thành công.",
-                    "ORDER_STATUS",
-                    $"/orders/{orderId}"
-                );
-
-                // Nếu đã trừ tồn kho thì cộng lại
-                if (oldStatus == OrderStatus.PAID || oldStatus == OrderStatus.PROCESSING)
-                {
-                    var items = await _orderRepo.GetOrderItemsAsync(orderId);
-                    foreach (var item in items)
-                    {
-                        if (!string.IsNullOrEmpty(item.ProductVariantId))
-                        {
-                            var variant = await _inventoryRepo.GetProductVariantByIdAsync(item.ProductVariantId);
-                            if (variant != null)
-                            {
-                                variant.StockQuantity += item.Quantity;
-                                await _inventoryRepo.UpdateProductVariantAsync(item.ProductVariantId, variant);
-
-                                // Tạo inventory movement
-                                var movement = new inventory_movement_model
-                                {
-                                    ProductVariantId = item.ProductVariantId,
-                                    ChangeQuantity = item.Quantity,
-                                    Reason = "order_cancelled",
-                                    ReferenceType = "order",
-                                    ReferenceId = orderId
-                                };
-                                await _inventoryRepo.CreateMovementAsync(movement);
-                            }
-                        }
-                    }
-                }
-
-                return Ok(new
-                {
-                    status = 200,
-                    message = "Hủy đơn hàng thành công",
-                    data = order
+                    status = result.StatusCode,
+                    message = result.Message,
+                    data = (object?)result.Order
                 });
             }
             catch (Exception ex)
@@ -468,4 +506,3 @@ namespace ECommerceAI.Controllers
         }
     }
 }
-

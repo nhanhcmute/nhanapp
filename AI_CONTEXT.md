@@ -144,20 +144,30 @@ Mọi request kèm `?customerId=` (đã đăng nhập) **hoặc** `?sessionId=` 
 - `POST /api/checkout/preview?customerId|sessionId` body `{shippingMethodId?, couponCode?, shippingAddress{fullName,phone,addressLine,ward,district,city,country}}` trả `{subtotalAmount, shippingFee, discountAmount, totalAmount}`.
   - Phí ship = `shipping_methods.base_fee`.
   - Coupon hợp lệ khi active, trong khoảng start/end date, subtotal ≥ min_order_amount. PERCENT có trần max_discount_amount, FIXED trừ thẳng.
-- `POST /api/orders?customerId|sessionId` body `CreateOrderRequest {paymentMethod, shippingMethodId?, couponCode?, shippingAddress, note?}`:
-  - Tạo order từ giỏ active và snapshot order_items. COD → `PENDING_CONFIRM`, cổng online → `PENDING_PAYMENT`.
-  - Tăng `coupon.used_count`, ghi `order_status_logs`, tạo notification, chuyển giỏ sang `converted_to_order`.
-- `GET /api/orders?customerId=&page=&pageSize=` (đơn của khách) · `GET /api/orders/{id}` · `POST /api/orders/{id}/cancel` (chỉ khi PENDING_PAYMENT / PENDING_CONFIRM / PAID).
-- `GET /api/payments/payment-methods` · `POST /api/payments/init {orderId, paymentMethod}` (**chỉ tạo URL sandbox giả**, chưa tích hợp thật) · `GET /api/payments/{id}/status` · `POST /api/payments/webhook/{provider}` (VNPAY: `vnp_ResponseCode == "00"`, MOMO: `resultCode == "0"`).
+- `POST /api/orders?customerId|sessionId` body `CreateOrderRequest {paymentMethod, shippingMethodId?, couponCode?, shippingAddress, note?, selectedProductIds?, shippingFee?, discountAmount?}`:
+  - Chỉ tạo order từ các món có `productId` trong `selectedProductIds` (rỗng = cả giỏ), snapshot order_items. COD → `PENDING_CONFIRM`, cổng online → `PENDING_PAYMENT`.
+  - Kiểm tra sản phẩm còn bán + đủ tồn kho (chưa trừ kho ở bước này).
+  - Phí ship: `shipping_methods.base_fee` nếu `shippingMethodId` là id hợp lệ, nếu không dùng `shippingFee` frontend gửi (frontend tính theo khoảng cách). Giảm giá: coupon Mongo nếu có, nếu không dùng `discountAmount` frontend gửi (voucher Firebase), luôn kẹp trong [0, subtotal].
+  - Tăng `coupon.used_count` (có kiểm tra `usage_limit`), ghi `order_status_logs`, tạo notification, xóa các món đã đặt khỏi giỏ; giỏ chỉ chuyển `converted_to_order` khi không còn món nào.
+- `GET /api/orders?customerId=&page=&pageSize=` (đơn của khách) · `GET /api/orders/{id}` · `POST /api/orders/{id}/cancel?customerId=` (chỉ chủ đơn, khi PENDING_PAYMENT / PENDING_CONFIRM / PAID; hoàn kho nếu đã trừ, PAID → REFUNDED).
+- `GET /api/payments/payment-methods` · `POST /api/payments/init {orderId, paymentMethod, redirectUrl?}` · `GET /api/payments/{id}/status` · `POST /api/payments/webhook/{provider}` (chỉ VNPAY/PAYPAL, chưa kiểm tra chữ ký).
+- **MoMo (đã tích hợp, môi trường test):** `Services/Implementations/MoMoService.cs`, cấu hình section `MoMo` (mặc định là bộ khóa TEST công khai của MoMo; ghi đè bằng `MoMo__PartnerCode`, `MoMo__AccessKey`, `MoMo__SecretKey`, `MoMo__RedirectUrl`, `MoMo__IpnUrl` trong `backend/.env`).
+  - `init` gọi `test-payment.momo.vn/v2/gateway/api/create` (requestType `payWithMethod`, ký HMAC-SHA256), trả `paymentUrl`. orderId gửi MoMo = `<OrderCode>_<timestamp>` để mỗi lần thanh toán lại là orderId mới. `redirectUrl` chỉ nhận origin trong `AllowedOrigins`. Cho init khi đơn PENDING_PAYMENT hoặc PAYMENT_FAILED.
+  - `POST /api/payments/momo/ipn`: MoMo gọi server-to-server, kiểm tra chữ ký + số tiền, trả HTTP 204. `POST /api/payments/momo/return`: trang `/payment/result` của frontend gửi query MoMo trả về để backend kiểm tra chữ ký (dùng khi chạy localhost, MoMo không gọi IPN vào được). Cả hai idempotent, thành công → `MarkPaidAsync` (PAID + trừ kho), thất bại → PAYMENT_FAILED (khách thanh toán lại ở trang Đơn hàng).
+  - Frontend: `services/paymentService.js`, `pages/PaymentResultPage.js`; Checkout chọn ví/ngân hàng/thẻ đều đi MoMo.
 
 ### 6.8. Admin đơn hàng `/api/admin/orders`
-`GET` (lọc OrderQueryRequest: page, pageSize, status, paymentStatus, dateFrom, dateTo, keyword) · `GET /{id}` (kèm items, logs, payment) · `PATCH /{id}?adminUserId=` body `{status?, adminNote?}` · `POST /{id}/confirm` · `POST /{id}/ship` · `POST /{id}/complete` · `POST /{id}/refund`.
-- `confirm`: từ PENDING_CONFIRM sang PROCESSING, **trừ tồn kho biến thể + ghi inventory_movements**, tạo payment PENDING.
-- `complete`: đơn COD thì chuyển payment sang PAID/SUCCESS.
-- `refund`: chuyển sang CANCELLED + REFUNDED, **hoàn tồn kho**.
+`GET` (lọc OrderQueryRequest: page, pageSize, status, paymentStatus, dateFrom, dateTo, keyword) · `GET /{id}` (kèm items, logs, payment) · `PATCH /{id}?adminUserId=` body `{status?, adminNote?}` · `POST /{id}/confirm` · `POST /{id}/ship` · `POST /{id}/complete` · `POST /{id}/cancel?note=` · `POST /{id}/refund?note=`.
+- **Mọi đổi trạng thái đơn đi qua `IOrderWorkflowService`** (`Services/Implementations/OrderWorkflowService.cs`), kể cả PATCH: PATCH chọn nghiệp vụ theo trạng thái đích (PROCESSING = confirm, PAID = ghi nhận thanh toán online, SHIPPING = ship, COMPLETED = complete, CANCELLED = cancel hoặc refund nếu đang giao/đã giao). Chuyển trạng thái không hợp lệ trả 400.
+- Tồn kho: biến thể dùng `product_variants.stock_quantity`, sản phẩm không biến thể dùng `products.quantity` (tự đổi status Còn hàng/Hết hàng). Trừ/cộng kho atomic trong `InventoryRepo`. Đơn đã trừ kho hay chưa xác định bằng tổng `inventory_movements` của đơn (< 0 là đã trừ) nên trừ/hoàn đều idempotent.
+- `confirm`: PENDING_CONFIRM/PAID → PROCESSING, **trừ kho** (thiếu hàng thì báo lỗi, không đổi trạng thái), COD tạo payment PENDING.
+- `ship`: PROCESSING/PAID → SHIPPING (trừ kho nếu chưa trừ).
+- `complete`: SHIPPING → COMPLETED, payment_status PAID + payment SUCCESS (COD thu tiền lúc giao).
+- `cancel`: đơn chưa giao → CANCELLED, **hoàn kho nếu đã trừ**, PAID → REFUNDED.
+- `refund`: SHIPPING/COMPLETED → CANCELLED, hoàn kho, tiền đã thu → REFUNDED.
 
 ### 6.9. Shipper `/api/shipper` (`?shipperId=` trên mọi request)
-`GET orders/available` (PROCESSING/PAID) · `POST orders/{id}/accept` (sang SHIPPING, gán shipper_id) · `GET orders/my-orders` · `POST orders/{id}/complete` (sang COMPLETED + PAID) · `POST orders/{id}/cancel` (trả đơn về PROCESSING) · `POST orders/{id}/fail` body `"reason"` · `GET history`.
+`GET orders/available` (PROCESSING/PAID, hoặc SHIPPING chưa có shipper) · `POST orders/{id}/accept` (gán shipper_id atomic – 2 shipper bấm cùng lúc chỉ 1 người nhận; sang SHIPPING; đơn PAID được trừ kho tại đây) · `GET orders/my-orders` · `POST orders/{id}/complete` (qua workflow: COMPLETED + PAID + payment SUCCESS) · `POST orders/{id}/cancel` (trả đơn về PROCESSING) · `POST orders/{id}/fail` body `"reason"` (về PENDING_CONFIRM, giữ nguyên kho đã trừ) · `GET history`. Sai shipper trả 403 (không dùng `Forbid()` vì chưa cấu hình authentication).
 
 ### 6.10. Thông báo `/api/notifications`
 `GET ?userId=&page=&pageSize=` · `GET unread-count?userId=` · `POST {id}/mark-read` · `POST mark-all-read`.
@@ -166,9 +176,10 @@ Mọi request kèm `?customerId=` (đã đăng nhập) **hoặc** `?sessionId=` 
 ### 6.11. Vòng đời đơn hàng
 ```
 COD:     PENDING_CONFIRM ─confirm→ PROCESSING ─ship/shipper accept→ SHIPPING ─complete→ COMPLETED
-Online:  PENDING_PAYMENT ─webhook OK→ PAID ─→ PROCESSING/SHIPPING ─→ COMPLETED
-         PENDING_PAYMENT ─webhook fail→ PAYMENT_FAILED
-Hủy:     PENDING_PAYMENT | PENDING_CONFIRM | PAID ─cancel→ CANCELLED
+Online:  PENDING_PAYMENT ─webhook OK / admin ghi nhận→ PAID (trừ kho) ─→ PROCESSING/SHIPPING ─→ COMPLETED
+         PENDING_PAYMENT ─webhook fail→ PAYMENT_FAILED   (webhook chỉ xử lý khi đơn còn chờ thanh toán, số tiền phải khớp)
+Giao lỗi: SHIPPING ─shipper fail→ PENDING_CONFIRM ─admin confirm lại (không trừ kho lần 2) hoặc hủy (hoàn kho)
+Hủy:     PENDING_PAYMENT | PENDING_CONFIRM | PAID ─cancel (khách/admin)→ CANCELLED;  admin hủy được thêm PROCESSING | PAYMENT_FAILED
 Hoàn:    SHIPPING | COMPLETED ─refund→ CANCELLED + payment_status REFUNDED
 ```
 Nhãn tiếng Việt (AdminOrderController / `frontend/src/utils/orderStatus.js`): Chờ thanh toán, Chờ xác nhận, Đã thanh toán, Chờ lấy hàng, Chờ giao hàng, Hoàn thành, Đã hủy, Thanh toán thất bại.
@@ -234,9 +245,10 @@ Khi sửa các trang ở cột phải, ưu tiên chuyển sang API backend tươ
 - Mật khẩu lưu **plain text** (`TODO: Hash password` trong user_controller). Chưa có JWT hay phân quyền phía server. `AdminRoute`/`ProtectedRoute` chỉ chặn ở frontend.
 - `user.ctr/create_admin_test` hardcode tài khoản admin, cần xóa trước khi phát hành.
 - `appsettings.json` đang chứa chuỗi kết nối Mongo và mật khẩu SMTP thật. Cần chuyển sang biến môi trường và đổi mật khẩu.
-- Thanh toán VNPAY/MOMO/PAYPAL chỉ là URL sandbox giả. Webhook chưa kiểm tra chữ ký.
+- VNPAY/PAYPAL chưa tích hợp (trang đăng ký sandbox VNPAY đang 404). MoMo mới chạy môi trường test; lên production cần tài khoản doanh nghiệp MoMo.
+- Phí ship và giảm giá voucher Firebase do frontend tính rồi gửi lên khi tạo đơn (backend chỉ kẹp giá trị hợp lệ); khi chuyển voucher/phí ship sang backend thì bỏ 2 trường này.
 - OTP lưu trong RAM, mất khi restart; chưa giới hạn số lần nhập sai.
 - Nhiều trang còn dùng Firebase (xem 7.4). `AutoLogout` đang đặt sai thời gian.
-- Giỏ hàng của khách vãng lai (sessionId) chưa được gộp vào giỏ của tài khoản khi đăng nhập. Sản phẩm không có biến thể chưa kiểm tra tồn kho theo `quantity`.
+- Giỏ hàng của khách vãng lai (sessionId) chưa được gộp vào giỏ của tài khoản khi đăng nhập.
 - Giá sản phẩm còn 2 trường (`base_price` decimal, `price` string). Code mới nên dùng `base_price`.
 - Tài liệu phụ trong repo: `BUILD_FULL_ECOMMERCE_AI_PROJECT.md`, `backend/API_NAMING_CONVENTION.md`, `backend/USER_API_DOCUMENTATION.md`, `backend/TESTING_GUIDE.md`, `backend/ECommerceAI_Postman_Collection.json`.

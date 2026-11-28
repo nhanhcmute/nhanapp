@@ -5,7 +5,7 @@ const checkout = {
     orderStatus: {
       'Tất Cả': 'Tất cả', 'Chờ thanh toán': 'Chờ thanh toán', 'Chờ xác nhận': 'Chờ xác nhận', 'Chờ lấy hàng': 'Chờ lấy hàng',
       'Chờ giao hàng': 'Chờ giao hàng', 'Hoàn thành': 'Hoàn thành', 'Đã Hủy': 'Đã hủy', 'Trả hàng/Hoàn tiền': 'Trả hàng/Hoàn tiền',
-      'Thanh toán thất bại': 'Thanh toán thất bại',
+      'Thanh toán thất bại': 'Thanh toán thất bại', 'Đã thanh toán': 'Đã thanh toán',
     },
     address: {
       errors: {
@@ -134,7 +134,7 @@ const checkout = {
     orderStatus: {
       'Tất Cả': 'All', 'Chờ thanh toán': 'Awaiting payment', 'Chờ xác nhận': 'Awaiting confirmation', 'Chờ lấy hàng': 'Awaiting pickup',
       'Chờ giao hàng': 'Out for delivery', 'Hoàn thành': 'Completed', 'Đã Hủy': 'Cancelled', 'Trả hàng/Hoàn tiền': 'Return/Refund',
-      'Thanh toán thất bại': 'Payment failed',
+      'Thanh toán thất bại': 'Payment failed', 'Đã thanh toán': 'Paid',
     },
     address: {
       errors: {

@@ -35,6 +35,14 @@ namespace ECommerceAI.DTOs.Checkout
         public string? CouponCode { get; set; }
         public ShippingAddressRequest ShippingAddress { get; set; } = new();
         public string? Note { get; set; }
+
+        // Chỉ đặt các sản phẩm khách đã tick ở giỏ hàng; null/rỗng = đặt toàn bộ giỏ
+        public List<string>? SelectedProductIds { get; set; }
+
+        // Phí ship / giảm giá do frontend tính (phí theo khoảng cách, voucher Firebase).
+        // Chỉ dùng khi backend không tự tính được (không có shipping method / coupon trong Mongo).
+        public decimal? ShippingFee { get; set; }
+        public decimal? DiscountAmount { get; set; }
     }
 }
 

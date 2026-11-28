@@ -54,21 +54,23 @@ export const CartProvider = ({ children }) => {
     try {
       if (!product || !product.id) {
         alert('Thông tin sản phẩm không hợp lệ');
-        return;
+        return false;
       }
 
       const result = await cartService.addItem(product.id, product.productVariantId || null, 1);
       if (result.status === 200) {
         await fetchCart(); // Refresh cart
-      } else {
-        const errorMsg = result.message || 'Lỗi khi thêm sản phẩm vào giỏ hàng';
-        console.error('Add to cart error:', errorMsg, result);
-        alert(errorMsg);
+        return true;
       }
+      const errorMsg = result.message || 'Lỗi khi thêm sản phẩm vào giỏ hàng';
+      console.error('Add to cart error:', errorMsg, result);
+      alert(errorMsg);
+      return false;
     } catch (error) {
       handleError(error, 'Lỗi khi thêm sản phẩm vào giỏ hàng');
       console.error('Add to cart exception:', error);
       alert('Lỗi khi thêm sản phẩm vào giỏ hàng: ' + (error.message || 'Không thể kết nối đến server'));
+      return false;
     }
   }, [fetchCart, handleError]);
 
@@ -164,7 +166,9 @@ export const CartProvider = ({ children }) => {
     clearCart,
     getTotalQuantity,
     getTotalPrice,
-  }), [cart, loading, addToCart, updateCartQuantity, removeFromCart, clearCart, getTotalQuantity, getTotalPrice]);
+    // Cho trang khác (VD: Checkout sau khi đặt hàng) tải lại giỏ từ server
+    refreshCart: fetchCart,
+  }), [cart, loading, addToCart, updateCartQuantity, removeFromCart, clearCart, getTotalQuantity, getTotalPrice, fetchCart]);
 
   return (
     <CartContext.Provider value={value}>

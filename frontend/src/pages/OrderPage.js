@@ -7,6 +7,7 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { FaPaw } from 'react-icons/fa';
 import useOrders from '../hooks/useOrder';
 import { orderService } from '../services/orderService';
+import { paymentService } from '../services/paymentService';
 import { getProductImageSrc } from '../utils/imageUtils';
 import { ORDER_STATUS_FILTERS } from '../utils/orderStatus';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -33,6 +34,21 @@ const OrderPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [orderDetails, setOrderDetails] = useState({}); // Lưu order details với items
+  const [payingOrderId, setPayingOrderId] = useState(null);
+
+  // Đơn online chưa thanh toán xong (khách tắt trang MoMo / thanh toán lỗi) thì cho thanh toán lại
+  const canPayOnline = (order) =>
+    (order.rawStatus === 'PENDING_PAYMENT' || order.rawStatus === 'PAYMENT_FAILED') &&
+    order.paymentMethod !== 'COD';
+
+  const handlePayOnline = async (orderId) => {
+    setPayingOrderId(orderId);
+    const error = await paymentService.redirectToMoMo(orderId);
+    if (error) {
+      alert(error);
+      setPayingOrderId(null);
+    }
+  };
   const itemsPerPage = 4;
 
   // Load order details với items khi cần
@@ -250,6 +266,23 @@ const OrderPage = () => {
                   <Typography variant="body2" sx={{ color: '#666', mb: 3 }}>
                     {`📅 ${t('checkout.orders.createdAt', { date: order.createdAt ? new Date(order.createdAt).toLocaleString() : t('checkout.orders.noData') })}`}
                   </Typography>
+
+                  {canPayOnline(order) && (
+                    <Button
+                      variant="contained"
+                      onClick={() => handlePayOnline(order.id)}
+                      disabled={payingOrderId === order.id}
+                      sx={{
+                        mb: 2,
+                        backgroundColor: '#a50064', // màu MoMo
+                        borderRadius: '12px',
+                        fontWeight: 700,
+                        '&:hover': { backgroundColor: '#86004f' },
+                      }}
+                    >
+                      {payingOrderId === order.id ? 'Đang chuyển sang MoMo...' : '📱 Thanh toán bằng MoMo'}
+                    </Button>
+                  )}
 
                   {/* Kiểm tra nếu có sản phẩm trong đơn hàng */}
                   <Box mt={2}>
