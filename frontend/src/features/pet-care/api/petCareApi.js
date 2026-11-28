@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '../../../config/api';
+import { apiFetch } from '../../../utils/auth';
 
 // Gọi API petcare.ctr, trả về phần data; lỗi thì ném Error kèm status
 export const petCareApi = async (action, body = {}) => {
-  const res = await fetch(`${API_URL}/petcare.ctr/${action}`, {
+  const res = await apiFetch(`${API_URL}/petcare.ctr/${action}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

@@ -5,6 +5,7 @@ import { FaPaw } from 'react-icons/fa';
 import { getProductImageSrc } from '../utils/imageUtils';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { apiFetch } from '../utils/auth';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 'all'];
 const ALL_PAGE_SIZE = 100000; // đủ lớn để chắc chắn lấy hết sản phẩm khi chọn "All"
@@ -73,7 +74,7 @@ const ProductList = ({ initialPetType = '', initialCategory = '' }) => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`${API_URL}/product.ctr/get_paged`, {
+        const response = await apiFetch(`${API_URL}/product.ctr/get_paged`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

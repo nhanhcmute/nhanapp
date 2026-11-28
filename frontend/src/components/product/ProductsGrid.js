@@ -5,6 +5,7 @@ import { FaPaw } from 'react-icons/fa';
 import { getProductImageSrc } from '../../utils/imageUtils';
 import { API_URL } from '../../config/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { apiFetch } from '../../utils/auth';
 
 // Import ảnh từ thư mục
 const images = require
@@ -31,7 +32,7 @@ const ProductsGrid = ({ title, color, mode = 'random' }) => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_URL}/product.ctr/${mode === 'cheapest' ? 'get_sorted' : 'get_all'}`,
           {
             method: 'POST',

@@ -1,9 +1,12 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Services;
 
 namespace ECommerceAI.Controllers
 {
     [ApiController]
+    [Authorize(Roles = Roles.Admin)]
     [Route("import_pets.ctr")]
     public class import_pets_controller : ControllerBase
     {

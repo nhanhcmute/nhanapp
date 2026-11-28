@@ -18,6 +18,7 @@ import logo from '../../assets/images/logo.png';
 import NotificationBell from '../common/NotificationBell';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { apiFetch } from '../../utils/auth';
 
 function Header() {
     const navigate = useNavigate();
@@ -93,7 +94,7 @@ function Header() {
             setLoading(true);
             try {
                 // Lấy dữ liệu từ API backend cho cats
-                const catsResponse = await fetch(`${API_URL}/cat.ctr/get_all`, {
+                const catsResponse = await apiFetch(`${API_URL}/cat.ctr/get_all`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -102,7 +103,7 @@ function Header() {
                 const catsResult = await catsResponse.json();
 
                 // Lấy dữ liệu từ API backend cho dogs
-                const dogsResponse = await fetch(`${API_URL}/dog.ctr/get_all`, {
+                const dogsResponse = await apiFetch(`${API_URL}/dog.ctr/get_all`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

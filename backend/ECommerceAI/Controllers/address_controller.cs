@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +11,7 @@ using ECommerceAI.DTOs.Address;
 namespace ECommerceAI.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("address.ctr")]
     [Consumes("application/json")]
     public class address_controller : ControllerBase
@@ -25,6 +28,7 @@ namespace ECommerceAI.Controllers
         [HttpPost("get_all_by_user")]
         public async Task<IActionResult> get_all_by_user([FromBody] get_all_by_user_request req)
         {
+            if (!User.IsAdmin()) req.user_id = User.UserId();
             try
             {
                 if (string.IsNullOrWhiteSpace(req.user_id))
@@ -51,7 +55,7 @@ namespace ECommerceAI.Controllers
                     return BadRequest(new { status = 400, message = "id is required", data = (object?)null });
 
                 var addr = await _addressRepo.GetByIdAsync(req.id);
-                if (addr == null)
+                if (addr == null || !User.CanAccess(addr.user_id))
                     return NotFound(new { status = 404, message = "Address not found", data = (object?)null });
 
                 return Ok(new { status = 200, message = "Success", data = addr });
@@ -66,6 +70,7 @@ namespace ECommerceAI.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> create([FromBody] address_create_request f)
         {
+            if (!User.IsAdmin()) f.user_id = User.UserId();
             try
             {
                 if (string.IsNullOrWhiteSpace(f.user_id) ||
@@ -128,7 +133,7 @@ namespace ECommerceAI.Controllers
                     return BadRequest(new { status = 400, message = "id is required", data = (object?)null });
 
                 var existing = await _addressRepo.GetByIdAsync(f.id);
-                if (existing == null)
+                if (existing == null || !User.CanAccess(existing.user_id))
                     return NotFound(new { status = 404, message = "Address not found", data = (object?)null });
 
                 if (!string.IsNullOrWhiteSpace(f.fullName)) existing.full_name = f.fullName!;
@@ -166,6 +171,10 @@ namespace ECommerceAI.Controllers
                 if (string.IsNullOrWhiteSpace(req.id))
                     return BadRequest(new { status = 400, message = "id is required", data = (object?)null });
 
+                var target = await _addressRepo.GetByIdAsync(req.id);
+                if (target == null || !User.CanAccess(target.user_id))
+                    return NotFound(new { status = 404, message = "Address not found", data = (object?)null });
+
                 var ok = await _addressRepo.DeleteAsync(req.id);
                 if (!ok)
                     return NotFound(new { status = 404, message = "Address not found", data = (object?)null });
@@ -182,6 +191,7 @@ namespace ECommerceAI.Controllers
         [HttpPost("set_default")]
         public async Task<IActionResult> set_default([FromBody] set_default_request req)
         {
+            if (!User.IsAdmin()) req.user_id = User.UserId();
             try
             {
                 if (string.IsNullOrWhiteSpace(req.user_id) || string.IsNullOrWhiteSpace(req.id))

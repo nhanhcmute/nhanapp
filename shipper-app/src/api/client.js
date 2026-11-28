@@ -16,16 +16,32 @@ const client = axios.create({
   },
 });
 
-// Add interceptor to add token
+// Hàm được gọi khi server từ chối token (AuthContext đăng ký để đăng xuất)
+let onSessionExpired = null;
+export const setSessionExpiredHandler = (handler) => {
+  onSessionExpired = handler;
+};
+
+// Gắn JWT nhận được lúc đăng nhập
 client.interceptors.request.use(
   async (config) => {
     const token = await AsyncStorage.getItem('userToken');
     if (token) {
-      // config.headers.Authorization = `Bearer ${token}`; // Nếu backend dùng Bearer token
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => {
+    return Promise.reject(error);
+  }
+);
+
+client.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
+      onSessionExpired?.();
+    }
     return Promise.reject(error);
   }
 );

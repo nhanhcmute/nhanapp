@@ -5,6 +5,8 @@ namespace ECommerceAI.Services.Implementations
 {
     public class OTPCacheService : IOTPCacheService
     {
+        private const int MaxFailedAttempts = 5;
+
         private readonly IMemoryCache _cache;
         private readonly ILogger<OTPCacheService> _logger;
 
@@ -23,6 +25,7 @@ namespace ECommerceAI.Services.Implementations
                 .SetPriority(CacheItemPriority.High);
 
             _cache.Set(cacheKey, otpCode, cacheOptions);
+            _cache.Remove($"{cacheKey}_fails");
             
             _logger.LogInformation("OTP cached for {Email} (Type: {Type}), expires in {Expiration}", 
                 email, type, expiration);
@@ -50,10 +53,16 @@ namespace ECommerceAI.Services.Implementations
                 {
                     // OTP đúng, xóa khỏi cache
                     _cache.Remove(cacheKey);
+                    _cache.Remove($"{cacheKey}_fails");
                     _logger.LogInformation("OTP verified and removed for {Email} (Type: {Type})", email, type);
                     return true;
                 }
                 
+                // Sai quá nhiều lần thì hủy mã, tránh dò 6 chữ số
+                var fails = _cache.Get<int>($"{cacheKey}_fails") + 1;
+                _cache.Set($"{cacheKey}_fails", fails, TimeSpan.FromMinutes(5));
+                if (fails >= MaxFailedAttempts) _cache.Remove(cacheKey);
+
                 _logger.LogWarning("Invalid OTP attempt for {Email} (Type: {Type})", email, type);
                 return false;
             }

@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.DTOs.Cart;
@@ -27,6 +29,14 @@ namespace ECommerceAI.Controllers
             _logger = logger;
         }
 
+        // Item phải nằm trong giỏ đang mở của chính người gọi
+        private async Task<bool> OwnsItemAsync(cart_item_model item, string? sessionId)
+        {
+            var (customerId, session) = User.Shopper(sessionId);
+            var cart = await _cartRepo.FindActiveCartAsync(customerId, session);
+            return cart != null && cart.Id == item.CartId;
+        }
+
         /// <summary>
         /// GET /api/cart - Lấy giỏ hàng hiện tại
         /// </summary>
@@ -35,6 +45,7 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                (customerId, sessionId) = User.Shopper(sessionId);
                 var cart = await _cartRepo.FindActiveCartAsync(customerId, sessionId);
 
                 if (cart == null)
@@ -144,6 +155,7 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                (customerId, sessionId) = User.Shopper(sessionId);
                 if (request == null || string.IsNullOrEmpty(request.ProductId))
                 {
                     return BadRequest(new
@@ -162,6 +174,11 @@ namespace ECommerceAI.Controllers
                         message = "Số lượng phải lớn hơn 0",
                         data = (object?)null
                     });
+                }
+
+                if (customerId == null && string.IsNullOrEmpty(sessionId))
+                {
+                    return BadRequest(new { status = 400, message = "Thiếu sessionId", data = (object?)null });
                 }
 
                 // Lấy hoặc tạo cart
@@ -320,7 +337,7 @@ namespace ECommerceAI.Controllers
         /// PUT /api/cart/items/{itemId} - Cập nhật số lượng item
         /// </summary>
         [HttpPut("items/{itemId}")]
-        public async Task<IActionResult> UpdateCartItem(string itemId, [FromBody] UpdateCartItemRequest request)
+        public async Task<IActionResult> UpdateCartItem(string itemId, [FromBody] UpdateCartItemRequest request, [FromQuery] string? sessionId)
         {
             try
             {
@@ -335,7 +352,7 @@ namespace ECommerceAI.Controllers
                 }
 
                 var item = await _cartRepo.GetCartItemByIdAsync(itemId);
-                if (item == null)
+                if (item == null || !await OwnsItemAsync(item, sessionId))
                 {
                     return NotFound(new
                     {
@@ -394,11 +411,13 @@ namespace ECommerceAI.Controllers
         /// DELETE /api/cart/items/{itemId} - Xóa item khỏi giỏ hàng
         /// </summary>
         [HttpDelete("items/{itemId}")]
-        public async Task<IActionResult> DeleteCartItem(string itemId)
+        public async Task<IActionResult> DeleteCartItem(string itemId, [FromQuery] string? sessionId)
         {
             try
             {
-                var deleted = await _cartRepo.DeleteCartItemAsync(itemId);
+                var item = await _cartRepo.GetCartItemByIdAsync(itemId);
+                var deleted = item != null && await OwnsItemAsync(item, sessionId)
+                    && await _cartRepo.DeleteCartItemAsync(itemId);
                 if (!deleted)
                 {
                     return NotFound(new
@@ -436,6 +455,7 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                (customerId, sessionId) = User.Shopper(sessionId);
                 var cart = await _cartRepo.FindActiveCartAsync(customerId, sessionId);
 
                 if (cart == null)

@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import client from '../api/client';
 
 const ResetPasswordScreen = ({ navigation, route }) => {
-  const { email, username } = route.params || {};
+  const { username, resetToken } = route.params || {};
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -36,9 +36,9 @@ const ResetPasswordScreen = ({ navigation, route }) => {
     setIsLoading(true);
     try {
       const response = await client.post('/user.ctr/reset_password', {
-        email: email,
         username: username,
-        newPassword: newPassword
+        new_password: newPassword,
+        reset_token: resetToken
       });
 
       if (response.data.status === 200) {

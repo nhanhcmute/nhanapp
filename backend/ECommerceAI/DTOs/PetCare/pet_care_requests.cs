@@ -2,12 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ECommerceAI.DTOs.PetCare
 {
-    public class OwnerRequest
-    {
-        // Để trống = khách chưa đăng nhập, được xem dữ liệu mẫu
-        public string? OwnerId { get; set; }
-    }
-
     public class ArticleRequest
     {
         [Required]
@@ -16,9 +10,6 @@ namespace ECommerceAI.DTOs.PetCare
 
     public class SavePetRequest
     {
-        [Required]
-        public string OwnerId { get; set; } = string.Empty;
-
         // Có Id = cập nhật, không có = thêm mới
         public string? Id { get; set; }
 
@@ -45,9 +36,6 @@ namespace ECommerceAI.DTOs.PetCare
     public class AddVisitRequest
     {
         [Required]
-        public string OwnerId { get; set; } = string.Empty;
-
-        [Required]
         public string PetId { get; set; } = string.Empty;
 
         [Required, RegularExpression(@"\d{4}-\d{2}-\d{2}")]
@@ -59,9 +47,6 @@ namespace ECommerceAI.DTOs.PetCare
 
     public class AddCareItemRequest
     {
-        [Required]
-        public string OwnerId { get; set; } = string.Empty;
-
         [Required]
         public string PetId { get; set; } = string.Empty;
 
@@ -83,9 +68,6 @@ namespace ECommerceAI.DTOs.PetCare
     public class OwnedItemRequest
     {
         [Required]
-        public string OwnerId { get; set; } = string.Empty;
-
-        [Required]
         public string Id { get; set; } = string.Empty;
     }
 
@@ -100,9 +82,6 @@ namespace ECommerceAI.DTOs.PetCare
 
     public class CreateAppointmentRequest
     {
-        [Required]
-        public string OwnerId { get; set; } = string.Empty;
-
         [Required]
         public string PetId { get; set; } = string.Empty;
 

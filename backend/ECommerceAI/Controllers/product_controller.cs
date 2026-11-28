@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using ECommerceAI.Models.Product;
@@ -211,6 +213,7 @@ public async Task<IActionResult> get_by_id([FromBody] GetProductByIdRequest requ
         /// Tạo product mới
         /// POST /product.ctr/create
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("create")]
         public async Task<IActionResult> create([FromBody] product_model product)
         {
@@ -260,6 +263,7 @@ public async Task<IActionResult> get_by_id([FromBody] GetProductByIdRequest requ
         /// Cập nhật product
         /// POST /product.ctr/update
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("update")]
         public async Task<IActionResult> update([FromBody] product_model product)
         {
@@ -324,6 +328,7 @@ public async Task<IActionResult> get_by_id([FromBody] GetProductByIdRequest requ
         /// Xóa product
         /// POST /product.ctr/delete
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("delete")]
         public async Task<IActionResult> delete([FromBody] string id)
         {

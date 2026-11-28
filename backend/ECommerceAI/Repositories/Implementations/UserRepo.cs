@@ -29,12 +29,6 @@ namespace ECommerceAI.Repositories.Implementations
             return await _users.Find(u => u.Id == id).FirstOrDefaultAsync();
         }
 
-        public async Task<user_model?> LoginAsync(string username, string password)
-        {
-            return await _users.Find(u => u.Username == username && u.Password == password)
-                .FirstOrDefaultAsync();
-        }
-
         public async Task<user_model> CreateAsync(user_model user)
         {
             user.CreatedAt = DateTime.UtcNow;
@@ -55,10 +49,10 @@ namespace ECommerceAI.Repositories.Implementations
             return user;
         }
 
-        public async Task<bool> UpdatePasswordAsync(string username, string newPassword)
+        public async Task<bool> UpdatePasswordAsync(string username, string passwordHash)
         {
             var update = Builders<user_model>.Update
-                .Set(u => u.Password, newPassword)
+                .Set(u => u.Password, passwordHash)
                 .Set(u => u.UpdatedAt, DateTime.UtcNow);
 
             var result = await _users.UpdateOneAsync(

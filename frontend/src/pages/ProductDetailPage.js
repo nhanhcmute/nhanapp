@@ -8,6 +8,7 @@ import FlashOnIcon from '@mui/icons-material/FlashOn';
 import { useCart } from '../store/CartContext';
 import RatingAndReviews from '../components/common/RatingAndReviews';
 import { API_URL } from '../config/api';
+import { apiFetch } from '../utils/auth';
 
 // Import ảnh từ thư mục
 const importImages = () => {
@@ -36,7 +37,7 @@ const ProductPage = () => {
     const fetchProduct = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`${API_URL}/product.ctr/get_by_id`, {
+        const response = await apiFetch(`${API_URL}/product.ctr/get_by_id`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'

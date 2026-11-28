@@ -9,4 +9,7 @@ services:
         value: Production
       - key: MONGODB_URI
         sync: false
+      # Khóa ký token đăng nhập; Render tự sinh chuỗi ngẫu nhiên
+      - key: Jwt__Secret
+        generateValue: true
 

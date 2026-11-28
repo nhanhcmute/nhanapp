@@ -10,6 +10,7 @@ import { useCart } from '../../store/CartContext';
 import { getProductImageSrc } from '../../utils/imageUtils';
 import { API_URL } from '../../config/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { apiFetch } from '../../utils/auth';
 
 // Tự động import tất cả ảnh từ thư mục
 const importImages = () => {
@@ -40,7 +41,7 @@ const ProductDetail = () => {
       try {
         setLoading(true);
 
-        const response = await fetch(`${API_URL}/product.ctr/get_by_id`, {
+        const response = await apiFetch(`${API_URL}/product.ctr/get_by_id`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'

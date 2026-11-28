@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.DTOs.PetCare;
 using ECommerceAI.Models.PetCare;
@@ -7,8 +9,7 @@ using ECommerceAI.Services;
 namespace ECommerceAI.Controllers
 {
     // Lỗi không lường trước được ASP.NET trả về 500; frontend hiện thông báo chung.
-    // LƯU Ý: giống các controller khác của dự án, API chưa có xác thực (JWT) -
-    // ownerId do client gửi lên. Cần bổ sung xác thực trước khi lưu dữ liệu thật.
+    // Chủ sở hữu luôn lấy từ token (OwnerId), client không tự khai được.
     [ApiController]
     [Route("petcare.ctr")]
     public class pet_care_controller : ControllerBase
@@ -30,9 +31,7 @@ namespace ECommerceAI.Controllers
         private ObjectResult Fail(int status, string message, string? code = null) =>
             StatusCode(status, new { status, message, code, data = (object?)null });
 
-        // Dữ liệu mẫu dùng chung chỉ được đọc, không cho ghi
-        private static bool IsReadOnlyOwner(string ownerId) =>
-            string.IsNullOrWhiteSpace(ownerId) || ownerId == PetCareSeedService.DemoOwnerId;
+        private string OwnerId => User.UserId()!;
 
         [HttpPost("get_doctors")]
         public async Task<IActionResult> get_doctors() => Success(await _repo.GetDoctorsAsync());
@@ -49,10 +48,10 @@ namespace ECommerceAI.Controllers
 
         /// <summary>Toàn bộ hồ sơ của một chủ nuôi: thú cưng, tiêm phòng, cân nặng, lần khám, nhắc lịch</summary>
         [HttpPost("get_overview")]
-        public async Task<IActionResult> get_overview([FromBody] OwnerRequest request)
+        public async Task<IActionResult> get_overview()
         {
-            var isDemo = string.IsNullOrWhiteSpace(request.OwnerId);
-            var ownerId = isDemo ? PetCareSeedService.DemoOwnerId : request.OwnerId!;
+            // Khách chưa đăng nhập xem dữ liệu mẫu
+            var ownerId = User.UserId() ?? PetCareSeedService.DemoOwnerId;
 
             var pets = _repo.GetPetsAsync(ownerId);
             var vaccines = _repo.GetVaccinesAsync(ownerId);
@@ -82,10 +81,10 @@ namespace ECommerceAI.Controllers
             });
         }
 
+        [Authorize]
         [HttpPost("save_pet")]
         public async Task<IActionResult> save_pet([FromBody] SavePetRequest request)
         {
-            if (IsReadOnlyOwner(request.OwnerId)) return Fail(401, "Vui lòng đăng nhập");
             if (string.IsNullOrWhiteSpace(request.Name)) return Fail(400, "Thiếu tên thú cưng");
 
             if (!string.IsNullOrEmpty(request.BirthDate)
@@ -96,12 +95,12 @@ namespace ECommerceAI.Controllers
             pet_profile_model? pet = null;
             if (!string.IsNullOrEmpty(request.Id))
             {
-                pet = await _repo.GetPetAsync(request.OwnerId, request.Id);
+                pet = await _repo.GetPetAsync(OwnerId, request.Id);
                 if (pet == null) return Fail(404, "Không tìm thấy hồ sơ thú cưng");
             }
 
             var weightChanged = pet == null || Math.Abs(pet.Weight - request.Weight) > 0.001;
-            pet ??= new pet_profile_model { Id = Guid.NewGuid().ToString("N"), OwnerId = request.OwnerId };
+            pet ??= new pet_profile_model { Id = Guid.NewGuid().ToString("N"), OwnerId = OwnerId };
             pet.Name = request.Name.Trim();
             pet.Species = request.Species;
             // Giống để trống được lưu rỗng, frontend tự hiện "Chưa xác định"
@@ -133,19 +132,19 @@ namespace ECommerceAI.Controllers
             return Success(pet);
         }
 
+        [Authorize]
         [HttpPost("add_visit")]
         public async Task<IActionResult> add_visit([FromBody] AddVisitRequest request)
         {
-            if (IsReadOnlyOwner(request.OwnerId)) return Fail(401, "Vui lòng đăng nhập");
             if (!PetCareRules.TryParseDate(request.Date, out var date) || date > PetCareRules.Now().Date)
                 return Fail(400, "Ngày theo dõi không được ở tương lai", "invalid_date");
             if (string.IsNullOrWhiteSpace(request.Detail)) return Fail(400, "Thiếu nội dung ghi chú");
-            if (await _repo.GetPetAsync(request.OwnerId, request.PetId) == null) return Fail(404, "Không tìm thấy hồ sơ thú cưng");
+            if (await _repo.GetPetAsync(OwnerId, request.PetId) == null) return Fail(404, "Không tìm thấy hồ sơ thú cưng");
 
             var visit = new pet_visit_model
             {
                 Id = Guid.NewGuid().ToString("N"),
-                OwnerId = request.OwnerId,
+                OwnerId = OwnerId,
                 PetId = request.PetId,
                 Date = request.Date,
                 Type = new localized_text { Vi = "Ghi chú của chủ nuôi", En = "Owner's note" },
@@ -156,10 +155,10 @@ namespace ECommerceAI.Controllers
         }
 
         /// <summary>Thêm mốc tiêm phòng / chăm sóc dự phòng</summary>
+        [Authorize]
         [HttpPost("add_care_item")]
         public async Task<IActionResult> add_care_item([FromBody] AddCareItemRequest request)
         {
-            if (IsReadOnlyOwner(request.OwnerId)) return Fail(401, "Vui lòng đăng nhập");
             if (string.IsNullOrWhiteSpace(request.Name)) return Fail(400, "Thiếu tên mũi tiêm / việc chăm sóc");
             if (!PetCareRules.TryParseDate(request.Date, out var date)) return Fail(400, "Ngày không hợp lệ", "invalid_date");
 
@@ -172,13 +171,13 @@ namespace ECommerceAI.Controllers
             if (hasNext && (!PetCareRules.TryParseDate(request.NextDate, out next) || next <= date || next < today))
                 return Fail(400, "Ngày nhắc lại không hợp lệ", "invalid_date");
 
-            if (await _repo.GetPetAsync(request.OwnerId, request.PetId) == null) return Fail(404, "Không tìm thấy hồ sơ thú cưng");
+            if (await _repo.GetPetAsync(OwnerId, request.PetId) == null) return Fail(404, "Không tìm thấy hồ sơ thú cưng");
 
             var name = request.Name.Trim();
             pet_vaccine_model NewItem(string itemDate, string status) => new()
             {
                 Id = Guid.NewGuid().ToString("N"),
-                OwnerId = request.OwnerId,
+                OwnerId = OwnerId,
                 PetId = request.PetId,
                 Name = localized_text.Same(name),
                 Date = itemDate,
@@ -191,11 +190,11 @@ namespace ECommerceAI.Controllers
         }
 
         /// <summary>Đánh dấu một mốc dự kiến là đã thực hiện hôm nay</summary>
+        [Authorize]
         [HttpPost("complete_care_item")]
         public async Task<IActionResult> complete_care_item([FromBody] OwnedItemRequest request)
         {
-            if (IsReadOnlyOwner(request.OwnerId)) return Fail(401, "Vui lòng đăng nhập");
-            var item = await _repo.GetCareItemAsync(request.OwnerId, request.Id);
+            var item = await _repo.GetCareItemAsync(OwnerId, request.Id);
             if (item == null) return Fail(404, "Không tìm thấy mốc chăm sóc");
             if (item.Status != "upcoming") return Fail(409, "Mốc này đã hoàn thành");
 
@@ -209,10 +208,10 @@ namespace ECommerceAI.Controllers
         public async Task<IActionResult> get_booked_slots([FromBody] BookedSlotsRequest request) =>
             Success(await _repo.GetBookedSlotsAsync(request.DoctorId, request.Date));
 
+        [Authorize]
         [HttpPost("create_appointment")]
         public async Task<IActionResult> create_appointment([FromBody] CreateAppointmentRequest request)
         {
-            if (IsReadOnlyOwner(request.OwnerId)) return Fail(401, "Vui lòng đăng nhập");
             if (!PetCareRules.TryParseDate(request.Date, out var date)
                 || date > PetCareRules.Now().Date.AddDays(PetCareRules.MaxBookingDays))
                 return Fail(400, "Ngày hẹn không hợp lệ", "invalid_date");
@@ -220,7 +219,7 @@ namespace ECommerceAI.Controllers
             if (PetCareRules.HasPassed(request.Date, request.Time)) return Fail(400, "Khung giờ này đã qua", "time_passed");
             if (string.IsNullOrWhiteSpace(request.Reason)) return Fail(400, "Thiếu lý do thăm khám");
 
-            var pet = await _repo.GetPetAsync(request.OwnerId, request.PetId);
+            var pet = await _repo.GetPetAsync(OwnerId, request.PetId);
             if (pet == null) return Fail(404, "Không tìm thấy hồ sơ thú cưng");
             var doctor = await _repo.GetDoctorAsync(request.DoctorId);
             if (doctor == null) return Fail(404, "Không tìm thấy bác sĩ");
@@ -229,7 +228,7 @@ namespace ECommerceAI.Controllers
             var appointment = new vet_appointment_model
             {
                 Id = Guid.NewGuid().ToString("N"),
-                OwnerId = request.OwnerId,
+                OwnerId = OwnerId,
                 PetId = pet.Id,
                 DoctorId = doctor.Id,
                 Date = request.Date,
@@ -264,12 +263,12 @@ namespace ECommerceAI.Controllers
             return Success(appointment);
         }
 
+        [Authorize]
         [HttpPost("cancel_appointment")]
         public async Task<IActionResult> cancel_appointment([FromBody] OwnedItemRequest request)
         {
-            if (IsReadOnlyOwner(request.OwnerId)) return Fail(401, "Vui lòng đăng nhập");
             var appointment = await _repo.GetAppointmentAsync(request.Id);
-            if (appointment == null || appointment.OwnerId != request.OwnerId) return Fail(404, "Không tìm thấy lịch hẹn");
+            if (appointment == null || appointment.OwnerId != OwnerId) return Fail(404, "Không tìm thấy lịch hẹn");
             if (!PetCareRules.IsActive(appointment) || PetCareRules.HasPassed(appointment.Date, appointment.Time))
                 return Fail(409, "Lịch hẹn này không thể hủy", "cannot_cancel");
 
@@ -278,6 +277,7 @@ namespace ECommerceAI.Controllers
             return Success(null);
         }
 
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("get_cases")]
         public async Task<IActionResult> get_cases() => Success(await _repo.GetCasesAsync());
 
@@ -285,6 +285,7 @@ namespace ECommerceAI.Controllers
         /// Bác sĩ đổi trạng thái ca. Ca sinh từ lịch hẹn sẽ cập nhật luôn lịch hẹn của chủ nuôi:
         /// chờ -> pending, đang xử lý -> confirmed, hoàn tất -> completed (kèm 1 dòng trong lịch sử khám).
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("update_case")]
         public async Task<IActionResult> update_case([FromBody] UpdateCaseRequest request)
         {

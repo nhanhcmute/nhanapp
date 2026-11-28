@@ -4,6 +4,7 @@ import { FaPaw } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { apiFetch } from '../utils/auth';
 
 // Chrome tự tô nền vàng/trắng cho input khi autofill hoặc khi chọn gợi ý đã lưu,
 // đè lên theme nền tối trong suốt của form. Dùng "mẹo" box-shadow inset để che nền
@@ -49,7 +50,7 @@ const SignupPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/send_otp`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/send_otp`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -84,7 +85,7 @@ const SignupPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/verify_otp`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/verify_otp`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -115,7 +116,7 @@ const SignupPage = () => {
     setSuccess(false);
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/signup`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/signup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

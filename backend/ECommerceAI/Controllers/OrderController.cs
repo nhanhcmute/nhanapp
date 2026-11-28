@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.DTOs.Checkout;
@@ -51,6 +53,10 @@ namespace ECommerceAI.Controllers
             _logger = logger;
         }
 
+        private IActionResult Denied() => User.UserId() == null
+            ? Unauthorized(new { status = 401, message = "Vui lòng đăng nhập", data = (object?)null })
+            : StatusCode(403, new { status = 403, message = "Bạn không có quyền truy cập đơn hàng này", data = (object?)null });
+
         private IActionResult Bad(string message) => BadRequest(new
         {
             status = 400,
@@ -98,6 +104,7 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                (customerId, sessionId) = User.Shopper(sessionId);
                 if (string.IsNullOrEmpty(customerId) && string.IsNullOrEmpty(sessionId))
                 {
                     return Bad("Thiếu customerId hoặc sessionId");
@@ -340,11 +347,15 @@ namespace ECommerceAI.Controllers
         /// <summary>
         /// GET /api/orders - Lấy danh sách đơn hàng của user
         /// </summary>
+        [Authorize]
         [HttpGet]
-        public async Task<IActionResult> GetOrders([FromQuery] string customerId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        public async Task<IActionResult> GetOrders([FromQuery] string? customerId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
             try
             {
+                // Admin được xem đơn của khách khác, người dùng thường chỉ xem đơn của mình
+                if (!User.IsAdmin() || string.IsNullOrEmpty(customerId)) customerId = User.UserId()!;
+
                 if (string.IsNullOrEmpty(customerId))
                 {
                     return BadRequest(new
@@ -393,6 +404,8 @@ namespace ECommerceAI.Controllers
                         data = (object?)null
                     });
                 }
+
+                if (!User.CanViewOrder(order)) return Denied();
 
                 var items = await _orderRepo.GetOrderItemsAsync(orderId);
                 var statusLogs = await _orderRepo.GetStatusLogsAsync(orderId);
@@ -457,7 +470,7 @@ namespace ECommerceAI.Controllers
         /// POST /api/orders/{orderId}/cancel - Khách yêu cầu hủy đơn
         /// </summary>
         [HttpPost("{orderId}/cancel")]
-        public async Task<IActionResult> CancelOrder(string orderId, [FromQuery] string? customerId)
+        public async Task<IActionResult> CancelOrder(string orderId)
         {
             try
             {
@@ -472,20 +485,10 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
-                // Chỉ chủ đơn mới được hủy. Không dùng Forbid() vì dự án chưa cấu hình
-                // authentication scheme, Forbid() sẽ ném exception và trả 500.
-                if (!string.IsNullOrEmpty(order.CustomerId) && order.CustomerId != customerId)
-                {
-                    return StatusCode(403, new
-                    {
-                        status = 403,
-                        message = "Bạn không có quyền hủy đơn hàng này",
-                        data = (object?)null
-                    });
-                }
+                if (!User.CanAccess(order.CustomerId)) return Denied();
 
                 // Workflow lo việc hoàn kho (nếu đã trừ), chuyển thanh toán sang hoàn tiền (nếu đã trả), log và thông báo
-                var result = await _workflow.CancelAsync(order, customerId, "Khách hàng yêu cầu hủy", byCustomer: true);
+                var result = await _workflow.CancelAsync(order, User.UserId(), "Khách hàng yêu cầu hủy", byCustomer: true);
                 return StatusCode(result.StatusCode, new
                 {
                     status = result.StatusCode,

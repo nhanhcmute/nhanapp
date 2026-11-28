@@ -16,6 +16,7 @@ import Categories from "../components/common/Categories";
 import HomeProductCard from "../components/home/HomeProductCard";
 import { API_URL } from "../config/api";
 import { useLanguage } from "../i18n/LanguageContext";
+import { apiFetch } from '../utils/auth';
 
 const PINK = "#ff6b81";
 const INK = "#2b2d42";
@@ -72,7 +73,7 @@ const Homepage = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch(`${API_URL}/product.ctr/get_all`, { method: "POST", headers: { "Content-Type": "application/json" } });
+        const res = await apiFetch(`${API_URL}/product.ctr/get_all`, { method: "POST", headers: { "Content-Type": "application/json" } });
         const result = await res.json();
         if (result.status === 200 && Array.isArray(result.data)) {
           const available = result.data.filter((p) => p.status === "Còn hàng" && Number(p.price) > 0);

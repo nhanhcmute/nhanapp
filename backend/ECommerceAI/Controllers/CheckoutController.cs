@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.DTOs.Checkout;
@@ -42,6 +44,7 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                (customerId, sessionId) = User.Shopper(sessionId);
                 // Lấy cart
                 var cart = await _cartRepo.FindActiveCartAsync(customerId, sessionId);
 

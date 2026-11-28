@@ -4,6 +4,7 @@ import { CloudUpload } from '@mui/icons-material';
 import { FaPaw } from 'react-icons/fa';
 import { API_URL } from '../../config/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { apiFetch } from '../../utils/auth';
 
 const fieldSx = {
   mb: 2.5,
@@ -44,7 +45,7 @@ const SettingsPage = () => {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const res = await fetch(`${API_URL}/settings.ctr/get`, {
+        const res = await apiFetch(`${API_URL}/settings.ctr/get`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
         });
@@ -87,7 +88,7 @@ const SettingsPage = () => {
     setSaving(true);
     setFeedback(null);
     try {
-      const res = await fetch(`${API_URL}/settings.ctr/update`, {
+      const res = await apiFetch(`${API_URL}/settings.ctr/update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

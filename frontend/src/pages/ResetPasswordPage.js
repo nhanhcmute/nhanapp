@@ -4,6 +4,7 @@ import { FaPaw } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { apiFetch } from '../utils/auth';
 
 const ResetPasswordPage = () => {
   const { t } = useLanguage();
@@ -11,7 +12,7 @@ const ResetPasswordPage = () => {
   const navigate = useNavigate();
   
   // Lấy thông tin từ state (từ verify OTP)
-  const { email, username, otpVerified } = location.state || {};
+  const { email, username, otpVerified, resetToken } = location.state || {};
   
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -48,14 +49,15 @@ const ResetPasswordPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/reset_password`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/reset_password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           username: username,
-          new_password: newPassword
+          new_password: newPassword,
+          reset_token: resetToken
         })
       });
 

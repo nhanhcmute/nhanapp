@@ -45,8 +45,8 @@ const NotificationBell = () => {
     if (!user?.id) return;
     try {
       const [listRes, countRes] = await Promise.all([
-        notificationService.getNotifications(user.id, 1, 10),
-        notificationService.getUnreadCount(user.id),
+        notificationService.getNotifications(1, 10),
+        notificationService.getUnreadCount(),
       ]);
 
       if (listRes.status === 200) {
@@ -108,7 +108,7 @@ const NotificationBell = () => {
   const handleMarkAllRead = async () => {
     if (!user?.id) return;
     try {
-      await notificationService.markAllAsRead(user.id);
+      await notificationService.markAllAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
     } catch (error) {

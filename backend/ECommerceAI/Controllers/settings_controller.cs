@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Models.Settings;
 using ECommerceAI.Repositories.Interfaces;
@@ -27,6 +29,8 @@ namespace ECommerceAI.Controllers
             try
             {
                 var settings = await _settingsRepo.GetAsync();
+                // API công khai (header, footer...) nên chỉ admin mới nhận khóa API
+                if (!User.IsAdmin()) settings.ApiKey = string.Empty;
                 return Ok(new
                 {
                     status = 200,
@@ -50,6 +54,7 @@ namespace ECommerceAI.Controllers
         /// Cập nhật cấu hình cửa hàng
         /// POST /settings.ctr/update
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("update")]
         public async Task<IActionResult> update([FromBody] store_settings_model settings)
         {

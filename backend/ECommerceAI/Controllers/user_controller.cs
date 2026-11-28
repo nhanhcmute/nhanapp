@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Models.User;
 using ECommerceAI.Models.Auth;
@@ -5,6 +7,8 @@ using ECommerceAI.Models.Address;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.Services.Interfaces;
 using System.Text.Json;
+using System.Security.Cryptography;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ECommerceAI.Controllers
 {
@@ -18,6 +22,13 @@ namespace ECommerceAI.Controllers
         private readonly ILogger<user_controller> _logger;
         private readonly IConfiguration _configuration;
         private readonly IAddressRepo _addressRepo;
+        private readonly JwtTokenService _tokens;
+        private readonly IMemoryCache _cache;
+
+        // Sau khi xác thực OTP, người dùng có 10 phút để hoàn tất đăng ký / đặt lại mật khẩu
+        private static readonly TimeSpan VerifiedLifetime = TimeSpan.FromMinutes(10);
+        private static string SignupKey(string email) => $"verified_signup_{email.ToLowerInvariant()}";
+        private static string ResetKey(string token) => $"reset_password_{token}";
 
 
 
@@ -27,7 +38,9 @@ namespace ECommerceAI.Controllers
             IAddressRepo addressRepo,
             IEmailService emailService,
             ILogger<user_controller> logger,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            JwtTokenService tokens,
+            IMemoryCache cache)
         {
             _userRepo = userRepo;
             _addressRepo = addressRepo;
@@ -35,6 +48,8 @@ namespace ECommerceAI.Controllers
             _emailService = emailService;
             _logger = logger;
             _configuration = configuration;
+            _tokens = tokens;
+            _cache = cache;
         }
 
         /// <summary>
@@ -57,9 +72,10 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
-                var user = await _userRepo.LoginAsync(request.username, request.password);
+                var user = await _userRepo.GetByUsernameAsync(request.username);
+                var needsUpgrade = false;
 
-                if (user == null)
+                if (user == null || !PasswordService.Verify(user.Password, request.password, out needsUpgrade))
                 {
                     return Unauthorized(new
                     {
@@ -69,10 +85,17 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
+                // Mật khẩu cũ lưu chữ thường được chuyển sang hash
+                if (needsUpgrade)
+                {
+                    await _userRepo.UpdatePasswordAsync(user.Username, PasswordService.Hash(request.password));
+                }
+
                 // Update last login
                 await _userRepo.UpdateLastLoginAsync(user.Id!);
 
-                // Return user info (không trả password)
+                // Return user info (không trả password) kèm token
+                var (token, expiresAt) = _tokens.Create(user);
                 var response = new login_response
                 {
                     id = user.Id!,
@@ -80,7 +103,9 @@ namespace ECommerceAI.Controllers
                     email = user.Email,
                     username = user.Username,
                     role = user.Role,
-                    lastLogin = DateTime.UtcNow
+                    lastLogin = DateTime.UtcNow,
+                    token = token,
+                    expiresAt = expiresAt
                 };
 
                 return Ok(new
@@ -102,6 +127,7 @@ namespace ECommerceAI.Controllers
             }
         }
 
+        [Authorize]
         [HttpPost("getUserLogin")]
         public async Task<IActionResult> getUserLogin([FromBody] JsonElement body, CancellationToken ct)
         {
@@ -109,6 +135,12 @@ namespace ECommerceAI.Controllers
             {
                 string? id = body.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
                 string? username = body.TryGetProperty("username", out var userProp) ? userProp.GetString() : null;
+
+                if (!User.IsAdmin())
+                {
+                    id = User.UserId();
+                    username = null;
+                }
 
                 if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(username))
                 {
@@ -225,13 +257,23 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
+                if (!_cache.TryGetValue(SignupKey(request.email), out _))
+                {
+                    return BadRequest(new
+                    {
+                        status = 400,
+                        message = "Vui lòng xác thực OTP của email trước khi đăng ký!",
+                        data = (object?)null
+                    });
+                }
+
                 // Tạo user mới
                 var newUser = new user_model
                 {
                     Name = request.name,
                     Email = request.email,
                     Username = request.username,
-                    Password = request.password, // TODO: Hash password
+                    Password = PasswordService.Hash(request.password),
                     Role = 2// Default role
                 };
 
@@ -239,6 +281,7 @@ namespace ECommerceAI.Controllers
 
                 // Xóa OTP khỏi cache sau khi signup thành công
                 _otpCache.RemoveOTP(request.email, "signup");
+                _cache.Remove(SignupKey(request.email));
 
                 var response = new login_response
                 {
@@ -302,8 +345,7 @@ namespace ECommerceAI.Controllers
                 }
 
                 // Tạo OTP mới
-                var random = new Random();
-                var otpCode = random.Next(100000, 999999).ToString(); // 6 chữ số
+                var otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(); // 6 chữ số
 
                 // Lưu OTP vào Memory Cache (tự động xóa sau 1 phút)
                 _otpCache.SetOTP(request.email, otpCode, "forgot_password", TimeSpan.FromMinutes(1));
@@ -362,9 +404,20 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
+                // Chỉ đổi được khi vừa xác thực OTP gửi về đúng email của tài khoản này
+                if (!_cache.TryGetValue(ResetKey(request.reset_token), out string? verifiedEmail) ||
+                    !string.Equals(verifiedEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    return StatusCode(403, new
+                    {
+                        status = 403,
+                        message = "Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn, vui lòng xác thực OTP lại!",
+                        data = (object?)null
+                    });
+                }
+
                 // Update password
-                // TODO: Hash password
-                var success = await _userRepo.UpdatePasswordAsync(request.username, request.new_password);
+                var success = await _userRepo.UpdatePasswordAsync(request.username, PasswordService.Hash(request.new_password));
 
                 if (!success)
                 {
@@ -378,6 +431,7 @@ namespace ECommerceAI.Controllers
 
                 // Xóa OTP khỏi cache sau khi reset thành công
                 _otpCache.RemoveOTP(user.Email, "forgot_password");
+                _cache.Remove(ResetKey(request.reset_token));
 
                 return Ok(new
                 {
@@ -549,8 +603,7 @@ namespace ECommerceAI.Controllers
                 }
 
                 // Tạo OTP mới (6 chữ số)
-                var random = new Random();
-                var otpCode = random.Next(100000, 999999).ToString();
+                var otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(); // 6 chữ số
 
                 // Lưu OTP vào Memory Cache (tự động xóa sau 1 phút)
                 _otpCache.SetOTP(request.email, otpCode, request.type, TimeSpan.FromMinutes(1));
@@ -560,7 +613,7 @@ namespace ECommerceAI.Controllers
 
                 if (!emailSent)
                 {
-                    _logger.LogWarning("Failed to send OTP email to {Email}, but OTP created: {OTP}", request.email, otpCode);
+                    _logger.LogWarning("Failed to send OTP email to {Email}", request.email);
                 }
 
                 return Ok(new
@@ -627,11 +680,23 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
+                // Ghi nhớ trên server là email này đã xác thực; quên mật khẩu thì cấp thêm mã dùng một lần
+                string? resetToken = null;
+                if (request.type == "signup")
+                {
+                    _cache.Set(SignupKey(request.email), true, VerifiedLifetime);
+                }
+                else
+                {
+                    resetToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                    _cache.Set(ResetKey(resetToken), request.email, VerifiedLifetime);
+                }
+
                 return Ok(new
                 {
                     status = 200,
                     message = "Xác thực OTP thành công!",
-                    data = new { email = request.email, verified = true }
+                    data = new { email = request.email, verified = true, resetToken }
                 });
             }
             catch (Exception ex)
@@ -647,12 +712,9 @@ namespace ECommerceAI.Controllers
         }
 
         /// <summary>
-        /// [TEST ONLY] Tạo tài khoản admin - XÓA SAU KHI DEPLOY
-        /// POST /user.ctr/create_admin_test
-        /// </summary>
-        /// <summary>
         /// Đếm tổng số khách hàng (không tính tài khoản admin) - dùng cho Quick Stats trang admin
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("count_customers")]
         public async Task<IActionResult> count_customers()
         {
@@ -678,57 +740,32 @@ namespace ECommerceAI.Controllers
             }
         }
 
-        [HttpPost("create_admin_test")]
-        public async Task<IActionResult> create_admin_test()
+        /// <summary>
+        /// Đổi mật khẩu khi đang đăng nhập
+        /// POST /user.ctr/change_password
+        /// </summary>
+        [Authorize]
+        [HttpPost("change_password")]
+        public async Task<IActionResult> change_password([FromBody] change_password_request request)
         {
-            try
+            if (string.IsNullOrWhiteSpace(request.new_password) || request.new_password.Length < 8)
             {
-                // Kiểm tra xem admin đã tồn tại chưa
-                var existingAdmin = await _userRepo.GetByUsernameAsync("admin");
-                if (existingAdmin != null)
-                {
-                    return BadRequest(new
-                    {
-                        status = 400,
-                        message = "Admin đã tồn tại!",
-                        data = (object?)null
-                    });
-                }
-
-                var admin = new user_model
-                {
-                    Name = "Administrator",
-                    Email = "admin@nhanpet.com",
-                    Username = "admin",
-                    Password = "Xenlulozo1@",
-                    Role = 1 // Admin role
-                };
-
-                var created = await _userRepo.CreateAsync(admin);
-
-                return Ok(new
-                {
-                    status = 200,
-                    message = "Admin created successfully!",
-                    data = new
-                    {
-                        id = created.Id,
-                        username = created.Username,
-                        role = created.Role
-                    }
-                });
+                return BadRequest(new { status = 400, message = "Mật khẩu mới phải có ít nhất 8 ký tự!", code = "weak_password", data = (object?)null });
             }
-            catch (Exception ex)
+
+            var user = await _userRepo.GetByIdAsync(User.UserId()!);
+            if (user == null)
             {
-                _logger.LogError(ex, "Error creating admin");
-                return StatusCode(500, new
-                {
-                    status = 500,
-                    message = "Đã xảy ra lỗi khi tạo admin!",
-                    data = (object?)null
-                });
+                return NotFound(new { status = 404, message = "Người dùng không tồn tại!", data = (object?)null });
             }
+
+            if (!PasswordService.Verify(user.Password, request.old_password, out _))
+            {
+                return BadRequest(new { status = 400, message = "Mật khẩu cũ không đúng!", code = "wrong_password", data = (object?)null });
+            }
+
+            await _userRepo.UpdatePasswordAsync(user.Username, PasswordService.Hash(request.new_password));
+            return Ok(new { status = 200, message = "Mật khẩu của bạn đã được thay đổi thành công!", data = true });
         }
     }
 }
-

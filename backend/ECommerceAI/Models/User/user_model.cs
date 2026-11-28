@@ -69,6 +69,10 @@ namespace ECommerceAI.Models.User
         public int role { get; set; } = 2;
 
         public DateTime? lastLogin { get; set; }
+
+        // Chỉ có khi đăng nhập
+        public string? token { get; set; }
+        public DateTime? expiresAt { get; set; }
     }
 
     public class signup_request
@@ -91,6 +95,15 @@ namespace ECommerceAI.Models.User
     public class reset_password_request
     {
         public string username { get; set; } = string.Empty;
+        public string new_password { get; set; } = string.Empty;
+
+        // Nhận được sau khi xác thực OTP quên mật khẩu
+        public string reset_token { get; set; } = string.Empty;
+    }
+
+    public class change_password_request
+    {
+        public string old_password { get; set; } = string.Empty;
         public string new_password { get; set; } = string.Empty;
     }
 }

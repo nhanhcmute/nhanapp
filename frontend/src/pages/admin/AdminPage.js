@@ -17,6 +17,7 @@ import { API_URL } from "../../config/api";
 import { adminOrderService } from "../../services/adminOrderService";
 import { useStoreSettings } from "../../hooks/useStoreSettings";
 import { useLanguage } from '../../i18n/LanguageContext';
+import { apiFetch } from '../../utils/auth';
 
 const statCards = [
   { key: "products", icon: PetsIcon, color: "#ff6b81", path: "products" },
@@ -34,13 +35,13 @@ const AdminPage = () => {
     const loadStats = async () => {
       try {
         const [productRes, orderRes, customerRes] = await Promise.all([
-          fetch(`${API_URL}/product.ctr/get_paged`, {
+          apiFetch(`${API_URL}/product.ctr/get_paged`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ page: 1, page_size: 1 }),
           }).then((r) => r.json()),
           adminOrderService.getOrders({ page: 1, pageSize: 1 }),
-          fetch(`${API_URL}/user.ctr/count_customers`, {
+          apiFetch(`${API_URL}/user.ctr/count_customers`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
           }).then((r) => r.json()),

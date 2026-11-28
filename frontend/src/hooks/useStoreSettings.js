@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { API_URL } from '../config/api';
+import { apiFetch } from '../utils/auth';
 
 const DEFAULT_STORE_NAME = "Nhân's Pet Haven";
 
@@ -11,7 +12,7 @@ let pendingFetch = null;
 const fetchSettings = async () => {
   if (cachedSettings) return cachedSettings;
   if (!pendingFetch) {
-    pendingFetch = fetch(`${API_URL}/settings.ctr/get`, {
+    pendingFetch = apiFetch(`${API_URL}/settings.ctr/get`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     })

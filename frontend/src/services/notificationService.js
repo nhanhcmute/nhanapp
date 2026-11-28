@@ -1,53 +1,26 @@
-import client from "../config/api";
+import { API_URL } from "../config/api";
+import { apiFetch } from "../utils/auth";
+
+// Người dùng được xác định bằng token, không cần gửi userId
+const request = async (path, method = "GET") => {
+  const response = await apiFetch(`${API_URL}/api/notifications${path}`, { method });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result?.message || `HTTP ${response.status}`);
+  return result;
+};
 
 const notificationService = {
   // Lấy danh sách thông báo
-  getNotifications: async (userId, page = 1, pageSize = 10) => {
-    try {
-      const response = await client.get(`/notifications`, {
-        params: { userId, page, pageSize },
-      });
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
-  },
+  getNotifications: (page = 1, pageSize = 10) => request(`?page=${page}&pageSize=${pageSize}`),
 
   // Lấy số lượng thông báo chưa đọc
-  getUnreadCount: async (userId) => {
-    try {
-      const response = await client.get(`/notifications/unread-count`, {
-        params: { userId },
-      });
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
-  },
+  getUnreadCount: () => request("/unread-count"),
 
   // Đánh dấu đã đọc 1 thông báo
-  markAsRead: async (id) => {
-    try {
-      const response = await client.post(`/notifications/${id}/mark-read`);
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
-  },
+  markAsRead: (id) => request(`/${id}/mark-read`, "POST"),
 
   // Đánh dấu đã đọc tất cả
-  markAllAsRead: async (userId) => {
-    try {
-      const response = await client.post(`/notifications/mark-all-read`, userId, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
-  },
+  markAllAsRead: () => request("/mark-all-read", "POST"),
 };
 
 export default notificationService;

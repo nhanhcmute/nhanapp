@@ -1,32 +1,34 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Services.Interfaces;
+using ECommerceAI.Repositories.Interfaces;
 
 namespace ECommerceAI.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/notifications")]
     public class NotificationController : ControllerBase
     {
         private readonly INotificationService _notificationService;
         private readonly ILogger<NotificationController> _logger;
 
-        public NotificationController(INotificationService notificationService, ILogger<NotificationController> logger)
+        private readonly INotificationRepo _notificationRepo;
+
+        public NotificationController(INotificationService notificationService, INotificationRepo notificationRepo, ILogger<NotificationController> logger)
         {
+            _notificationRepo = notificationRepo;
             _notificationService = notificationService;
             _logger = logger;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetNotifications([FromQuery] string userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        public async Task<IActionResult> GetNotifications([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
             try
             {
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return BadRequest(new { status = 400, message = "userId is required" });
-                }
-
-                var notifications = await _notificationService.GetUserNotificationsAsync(userId, page, pageSize);
+                var notifications = await _notificationService.GetUserNotificationsAsync(User.UserId()!, page, pageSize);
                 return Ok(new { status = 200, message = "Success", data = notifications });
             }
             catch (Exception ex)
@@ -37,16 +39,11 @@ namespace ECommerceAI.Controllers
         }
 
         [HttpGet("unread-count")]
-        public async Task<IActionResult> GetUnreadCount([FromQuery] string userId)
+        public async Task<IActionResult> GetUnreadCount()
         {
             try
             {
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return BadRequest(new { status = 400, message = "userId is required" });
-                }
-
-                var count = await _notificationService.GetUnreadCountAsync(userId);
+                var count = await _notificationService.GetUnreadCountAsync(User.UserId()!);
                 return Ok(new { status = 200, message = "Success", data = new { count } });
             }
             catch (Exception ex)
@@ -61,6 +58,12 @@ namespace ECommerceAI.Controllers
         {
             try
             {
+                var notification = await _notificationRepo.GetByIdAsync(id);
+                if (notification == null || notification.UserId != User.UserId())
+                {
+                    return NotFound(new { status = 404, message = "Notification not found" });
+                }
+
                 await _notificationService.MarkAsReadAsync(id);
                 return Ok(new { status = 200, message = "Marked as read" });
             }
@@ -72,16 +75,11 @@ namespace ECommerceAI.Controllers
         }
 
         [HttpPost("mark-all-read")]
-        public async Task<IActionResult> MarkAllAsRead([FromBody] string userId)
+        public async Task<IActionResult> MarkAllAsRead()
         {
             try
             {
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return BadRequest(new { status = 400, message = "userId is required" });
-                }
-
-                await _notificationService.MarkAllAsReadAsync(userId);
+                await _notificationService.MarkAllAsReadAsync(User.UserId()!);
                 return Ok(new { status = 200, message = "All marked as read" });
             }
             catch (Exception ex)

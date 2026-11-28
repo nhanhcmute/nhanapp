@@ -4,6 +4,7 @@ import { FaPaw } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { apiFetch } from '../utils/auth';
 
 const VerifyOTPPage = () => {
   const { t } = useLanguage();
@@ -34,7 +35,7 @@ const VerifyOTPPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/verify_otp`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/verify_otp`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -54,7 +55,8 @@ const VerifyOTPPage = () => {
           state: {
             email: email,
             username: username,
-            otpVerified: true
+            otpVerified: true,
+            resetToken: result.data?.resetToken
           }
         });
       } else {
@@ -77,7 +79,7 @@ const VerifyOTPPage = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}/user.ctr/send_otp`, {
+      const response = await apiFetch(`${API_URL}/user.ctr/send_otp`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
