@@ -6,11 +6,10 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { usePetCare } from '../store/PetCareContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { Card, PageHeader, PetAvatar, Pill, formatAge } from '../components/common';
+import { Card, PageHeader, PetAvatar, Pill } from '../components/common';
+import { CARE_STATUS_TONE, breedName, formatAge, formatWeight } from '../utils/format';
 import { PetFormDialog } from '../components/dialogs';
 import { pc, primaryBtnSx, outlineBtnSx } from '../petCareStyles';
-
-const STATUS_TONE = { healthy: 'green', reminder: 'amber' };
 
 const Meta = ({ label, value }) => (
   <Box>
@@ -22,10 +21,11 @@ const Meta = ({ label, value }) => (
 const PetProfilesPage = () => {
   const navigate = useNavigate();
   const { t, pick } = useLanguage();
-  const { pets, savePet, notify } = usePetCare();
+  const { pets, savePet, notify, requireLogin } = usePetCare();
   const [dialog, setDialog] = useState({ open: false, pet: null });
 
-  const openNew = () => setDialog({ open: true, pet: null });
+  const openDialog = (pet) => requireLogin() && setDialog({ open: true, pet });
+  const openNew = () => openDialog(null);
 
   return (
     <Box>
@@ -39,30 +39,30 @@ const PetProfilesPage = () => {
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
         {pets.map((p) => {
-          const status = STATUS_TONE[p.status] ? p.status : 'healthy';
+          const status = CARE_STATUS_TONE[p.careStatus] ? p.careStatus : 'nodata';
           return (
             <Card key={p.id} sx={{ p: { xs: 2.5, md: 3 } }}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', pb: 2.5, borderBottom: `1px solid ${pc.border}` }}>
                 <PetAvatar species={p.species} size={88} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontSize: 22, fontWeight: 800, color: pc.ink }}>{p.name}</Typography>
-                  <Typography sx={{ fontSize: 13, color: pc.muted, mb: 1 }}>{t(`petCare.species.${p.species}`)} · {pick(p.breed)}</Typography>
-                  <Pill tone={STATUS_TONE[status]}>{t(`petCare.pets.status.${status}`)}</Pill>
+                  <Typography sx={{ fontSize: 13, color: pc.muted, mb: 1 }}>{t(`petCare.species.${p.species}`)} · {breedName(p, pick, t)}</Typography>
+                  <Pill tone={CARE_STATUS_TONE[status]}>{t(`petCare.pets.status.${status}`)}</Pill>
                 </Box>
               </Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, py: 2.5 }}>
                 <Meta label={t('petCare.pets.sex')} value={t(`petCare.sex.${p.sex}`)} />
-                <Meta label={t('petCare.pets.age')} value={formatAge(p.age, t)} />
-                <Meta label={t('petCare.pets.weight')} value={`${p.weight} kg`} />
+                <Meta label={t('petCare.pets.age')} value={formatAge(p, t)} />
+                <Meta label={t('petCare.pets.weight')} value={formatWeight(p.weight, t)} />
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
                 <Button
-                  size="small" startIcon={<FavoriteBorderIcon />} onClick={() => navigate('/pet-care/health')}
+                  size="small" startIcon={<FavoriteBorderIcon />} onClick={() => navigate(`/pet-care/health?pet=${p.id}`)}
                   sx={{ color: pc.primary, bgcolor: pc.primarySoft, borderRadius: '10px', px: 1.5, fontWeight: 700, textTransform: 'none', '&:hover': { bgcolor: '#ffe3e9' } }}
                 >
                   {t('petCare.pets.healthBook')}
                 </Button>
-                <Button size="small" startIcon={<EditOutlinedIcon />} sx={{ ...outlineBtnSx, py: 0.75, px: 1.75 }} onClick={() => setDialog({ open: true, pet: p })}>
+                <Button size="small" startIcon={<EditOutlinedIcon />} sx={{ ...outlineBtnSx, py: 0.75, px: 1.75 }} onClick={() => openDialog(p)}>
                   {t('petCare.pets.edit')}
                 </Button>
               </Box>
@@ -91,8 +91,8 @@ const PetProfilesPage = () => {
         open={dialog.open}
         pet={dialog.pet}
         onClose={() => setDialog({ open: false, pet: null })}
-        onSave={(pet) => {
-          savePet(pet);
+        onSave={async (pet) => {
+          if (!(await savePet(pet))) return;
           setDialog({ open: false, pet: null });
           notify(t(pet.id ? 'petCare.pets.updated' : 'petCare.pets.added', { name: pet.name }));
         }}

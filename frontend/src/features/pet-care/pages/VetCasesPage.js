@@ -4,8 +4,9 @@ import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { usePetCare } from '../store/PetCareContext';
+import { petCareApi, usePetCareQuery } from '../api/petCareApi';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { Card, Notice, PageHeader, Pill, StatCard } from '../components/common';
+import { Card, DataState, Notice, PageHeader, Pill, StatCard } from '../components/common';
 import { pc, fieldSx } from '../petCareStyles';
 
 const COLUMNS = [
@@ -15,10 +16,29 @@ const COLUMNS = [
 ];
 
 const VetCasesPage = () => {
-  const { t, pick } = useLanguage();
-  const { cases, setCaseState, notify } = usePetCare();
+  const { t, pick, lang } = useLanguage();
+  const { notify } = usePetCare();
+  const { data, loading, error, reload, setData } = usePetCareQuery('get_cases');
+  const cases = data || [];
   const count = (state) => cases.filter((c) => c.state === state).length;
   const caseTitle = (c) => `${c.petName} · ${t(`petCare.species.${c.species}`)}`;
+
+  const changeState = async (vetCase, state) => {
+    try {
+      await petCareApi('update_case', { id: vetCase.id, state });
+      setData((list) => list.map((c) => (c.id === vetCase.id ? { ...c, state } : c)));
+      notify(t('petCare.vet.updated', { title: caseTitle(vetCase) }));
+    } catch (err) {
+      console.error('petcare.ctr/update_case', err);
+      const known = ['case_cancelled', 'not_yet'].includes(err.code);
+      notify(t(known ? `petCare.data.errors.${err.code}` : 'petCare.data.saveFailed'), 'error');
+      if (err.code === 'case_cancelled') reload();
+    }
+  };
+
+  const caseTime = (iso) => new Date(iso).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  });
 
   return (
     <Box>
@@ -30,6 +50,7 @@ const VetCasesPage = () => {
         action={<Pill tone="amber">{t('petCare.vet.role')}</Pill>}
       />
 
+      <DataState loading={loading} error={error} onRetry={reload}>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mb: 3 }}>
         <StatCard icon={<ChatBubbleOutlineIcon />} value={count('pending')} label={t('petCare.vet.stats.pending')} bg={pc.primarySoft} color={pc.primary} />
         <StatCard icon={<MonitorHeartOutlinedIcon />} value={count('processing')} label={t('petCare.vet.stats.processing')} bg={pc.blueSoft} color={pc.blue} />
@@ -49,10 +70,10 @@ const VetCasesPage = () => {
                   <Typography sx={{ fontWeight: 800, color: pc.ink, fontSize: 14 }}>{caseTitle(c)}</Typography>
                   <Typography sx={{ fontSize: 12, color: pc.muted, mt: 0.5 }}>{pick(c.description)}</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 1.5 }}>
-                    <Typography sx={{ fontSize: 11, color: pc.faint }}>{pick(c.time)}</Typography>
+                    <Typography sx={{ fontSize: 11, color: pc.faint }}>{caseTime(c.createdAt)}</Typography>
                     <TextField
                       select size="small" value={c.state}
-                      onChange={(e) => { setCaseState(c.id, e.target.value); notify(t('petCare.vet.updated', { title: caseTitle(c) })); }}
+                      onChange={(e) => changeState(c, e.target.value)}
                       sx={{ ...fieldSx, '& .MuiSelect-select': { fontSize: 12, py: 0.75 } }}
                     >
                       {COLUMNS.map((o) => <MenuItem key={o.state} value={o.state} sx={{ fontSize: 13 }}>{t(`petCare.vet.options.${o.state}`)}</MenuItem>)}
@@ -67,6 +88,8 @@ const VetCasesPage = () => {
           </Card>
         ))}
       </Box>
+
+      </DataState>
 
       <Notice sx={{ mt: 2.5 }}>{t('petCare.vet.notice')}</Notice>
     </Box>

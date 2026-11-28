@@ -16,4 +16,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Dữ liệu ban đầu của module Thú y thông minh (xem PetCareSeedService) -->
+    <EmbeddedResource Include="ECommerceAI\SeedData\*.json" LogicalName="SeedData.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

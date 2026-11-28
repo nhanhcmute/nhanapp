@@ -3,10 +3,10 @@ import {
   Box, Button, Dialog, DialogContent, IconButton, MenuItem, TextField, Typography,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { SPECIES } from '../data/mockData';
+import { SPECIES, todayIso } from '../data/constants';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { breedInput } from '../utils/format';
 import { pc, fieldSx, primaryBtnSx, outlineBtnSx } from '../petCareStyles';
-import { Notice } from './common';
 
 const PetCareDialog = ({ open, onClose, title, children }) => {
   const { t } = useLanguage();
@@ -21,88 +21,93 @@ const PetCareDialog = ({ open, onClose, title, children }) => {
   );
 };
 
-const DialogActions = ({ onClose, submitLabel }) => {
+const DialogActions = ({ onClose, submitLabel, saving }) => {
   const { t } = useLanguage();
   return (
     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 1 }}>
       <Button onClick={onClose} sx={outlineBtnSx}>{t('common.cancel')}</Button>
-      <Button type="submit" sx={primaryBtnSx}>{submitLabel}</Button>
+      <Button type="submit" disabled={saving} sx={primaryBtnSx}>{submitLabel}</Button>
     </Box>
   );
 };
 
-const emptyPet = { name: '', species: 'dog', breed: '', sex: 'male', age: '', weight: '' };
+const emptyPet = { name: '', species: 'dog', breed: '', sex: 'male', birthDate: '', weight: '' };
 
 export const PetFormDialog = ({ open, onClose, onSave, pet }) => {
   const { t, pick } = useLanguage();
   const [form, setForm] = useState(emptyPet);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
       setForm(pet
-        ? { ...pet, breed: pick(pet.breed) || '', age: String(pet.age ?? ''), weight: String(pet.weight ?? '') }
+        ? { ...pet, breed: breedInput(pet, pick), birthDate: pet.birthDate || '', weight: pet.weight ? String(pet.weight) : '' }
         : emptyPet);
     }
   }, [open, pet, pick]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  // onSave trả về Promise; khóa nút gửi trong lúc chờ để không tạo trùng hồ sơ
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return;
-    onSave({
+    if (!form.name.trim() || saving) return;
+    setSaving(true);
+    await onSave({
       ...form,
       name: form.name.trim(),
-      breed: form.breed.trim() || t('petCare.unknownBreed'),
-      age: form.age === '' ? '' : Number(form.age),
+      breed: form.breed.trim(),
       weight: parseFloat(form.weight) || 0,
     });
+    setSaving(false);
   };
 
   return (
     <PetCareDialog open={open} onClose={onClose} title={t(pet ? 'petCare.pets.form.editTitle' : 'petCare.pets.form.addTitle')}>
       <Box component="form" onSubmit={handleSubmit} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, pt: 1 }}>
-        <TextField label={t('petCare.pets.form.name')} required value={form.name} onChange={set('name')} sx={{ ...fieldSx, gridColumn: { sm: '1 / -1' } }} />
+        <TextField label={t('petCare.pets.form.name')} inputProps={{ maxLength: 60 }} required value={form.name} onChange={set('name')} sx={{ ...fieldSx, gridColumn: { sm: '1 / -1' } }} />
         <TextField select label={t('petCare.pets.form.species')} value={form.species} onChange={set('species')} sx={fieldSx}>
           {Object.entries(SPECIES).map(([key, s]) => <MenuItem key={key} value={key}>{s.emoji} {t(`petCare.species.${key}`)}</MenuItem>)}
         </TextField>
-        <TextField label={t('petCare.pets.form.breed')} value={form.breed} onChange={set('breed')} sx={fieldSx} />
+        <TextField label={t('petCare.pets.form.breed')} inputProps={{ maxLength: 80 }} value={form.breed} onChange={set('breed')} sx={fieldSx} />
         <TextField select label={t('petCare.pets.form.sex')} value={form.sex} onChange={set('sex')} sx={fieldSx}>
           <MenuItem value="male">{t('petCare.sex.male')}</MenuItem>
           <MenuItem value="female">{t('petCare.sex.female')}</MenuItem>
         </TextField>
         <TextField
-          label={t('petCare.pets.form.age')} type="number" inputProps={{ min: 0, step: 1 }}
-          value={form.age} onChange={set('age')} sx={fieldSx}
+          label={t('petCare.pets.form.birthDate')} type="date" value={form.birthDate} onChange={set('birthDate')}
+          InputLabelProps={{ shrink: true }} inputProps={{ max: todayIso() }} helperText={t('petCare.pets.form.birthDateHint')} sx={fieldSx}
         />
         <TextField
-          label={t('petCare.pets.form.weight')} type="number" inputProps={{ min: 0, step: 0.1 }}
-          value={form.weight} onChange={set('weight')} sx={{ ...fieldSx, gridColumn: { sm: '1 / -1' } }}
+          label={t('petCare.pets.form.weight')} type="number" inputProps={{ min: 0, max: 200, step: 0.1 }}
+          value={form.weight} onChange={set('weight')} sx={fieldSx}
         />
         <Box sx={{ gridColumn: '1 / -1' }}>
-          <DialogActions onClose={onClose} submitLabel={t(pet ? 'petCare.pets.form.submitEdit' : 'petCare.pets.form.submitAdd')} />
+          <DialogActions onClose={onClose} saving={saving} submitLabel={t(pet ? 'petCare.pets.form.submitEdit' : 'petCare.pets.form.submitAdd')} />
         </Box>
       </Box>
     </PetCareDialog>
   );
 };
 
-export const HealthNoteDialog = ({ open, onClose, onSave, pets }) => {
+export const HealthNoteDialog = ({ open, onClose, onSave, pets, defaultPetId }) => {
   const { t } = useLanguage();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const [form, setForm] = useState({ petId: '', date: today, detail: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (open) setForm({ petId: pets[0]?.id || '', date: today, detail: '' });
-  }, [open, pets, today]);
+    if (open) setForm({ petId: defaultPetId || pets[0]?.id || '', date: today, detail: '' });
+  }, [open, pets, defaultPetId, today]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.petId || !form.detail.trim()) return;
-    // Loại ghi nhận lưu dạng song ngữ để hiển thị đúng khi đổi ngôn ngữ
-    onSave({ ...form, detail: form.detail.trim(), type: { vi: 'Ghi chú của chủ nuôi', en: "Owner's note" } });
+    if (!form.petId || !form.date || !form.detail.trim() || saving) return;
+    setSaving(true);
+    await onSave({ ...form, detail: form.detail.trim() });
+    setSaving(false);
   };
 
   return (
@@ -111,30 +116,69 @@ export const HealthNoteDialog = ({ open, onClose, onSave, pets }) => {
         <TextField select label={t('petCare.health.noteForm.pet')} value={form.petId} onChange={set('petId')} sx={fieldSx}>
           {pets.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
         </TextField>
-        <TextField label={t('petCare.health.noteForm.date')} type="date" value={form.date} onChange={set('date')} InputLabelProps={{ shrink: true }} sx={fieldSx} />
+        <TextField label={t('petCare.health.noteForm.date')} type="date" required value={form.date} onChange={set('date')} InputLabelProps={{ shrink: true }} inputProps={{ max: today }} sx={fieldSx} />
         <TextField
           label={t('petCare.health.noteForm.content')} required multiline minRows={3} value={form.detail} onChange={set('detail')}
-          placeholder={t('petCare.health.noteForm.placeholder')} sx={fieldSx}
+          inputProps={{ maxLength: 1000 }} placeholder={t('petCare.health.noteForm.placeholder')} sx={fieldSx}
         />
-        <DialogActions onClose={onClose} submitLabel={t('petCare.health.noteForm.submit')} />
+        <DialogActions onClose={onClose} saving={saving} submitLabel={t('petCare.health.noteForm.submit')} />
       </Box>
     </PetCareDialog>
   );
 };
 
-export const ArticleDialog = ({ article, onClose }) => {
-  const { t, pick } = useLanguage();
+// Thêm mốc tiêm phòng / chăm sóc: đã làm (kèm ngày nhắc lại nếu có) hoặc dự kiến
+export const CareItemDialog = ({ open, onClose, onSave, pets, defaultPetId }) => {
+  const { t } = useLanguage();
+  const today = todayIso();
+  const [form, setForm] = useState({ petId: '', name: '', status: 'done', date: today, nextDate: '' });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) setForm({ petId: defaultPetId || pets[0]?.id || '', name: '', status: 'done', date: today, nextDate: '' });
+  }, [open, pets, defaultPetId, today]);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const done = form.status === 'done';
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.petId || !form.name.trim() || !form.date || saving) return;
+    setSaving(true);
+    await onSave({ ...form, name: form.name.trim(), nextDate: done ? form.nextDate : '' });
+    setSaving(false);
+  };
+
   return (
-    <PetCareDialog open={Boolean(article)} onClose={onClose} title={article ? pick(article.title) : ''}>
-      {article && (
-        <>
-          <Box sx={{ height: 120, borderRadius: '16px', background: article.gradient, display: 'grid', placeItems: 'center', fontSize: 56, mb: 2 }}>
-            {article.emoji}
-          </Box>
-          <Typography sx={{ color: pc.muted, fontSize: 14, lineHeight: 1.9 }}>{pick(article.body)}</Typography>
-          <Notice sx={{ mt: 2.5 }}>{t('petCare.articles.disclaimer')}</Notice>
-        </>
-      )}
+    <PetCareDialog open={open} onClose={onClose} title={t('petCare.health.careForm.title')}>
+      <Box component="form" onSubmit={handleSubmit} sx={{ display: 'grid', gap: 2, pt: 1 }}>
+        <TextField select label={t('petCare.health.noteForm.pet')} value={form.petId} onChange={set('petId')} sx={fieldSx}>
+          {pets.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
+        </TextField>
+        <TextField
+          label={t('petCare.health.careForm.name')} required value={form.name} onChange={set('name')}
+          inputProps={{ maxLength: 120 }} placeholder={t('petCare.health.careForm.placeholder')} sx={fieldSx}
+        />
+        <TextField
+          select label={t('petCare.health.careForm.status')} value={form.status} sx={fieldSx}
+          onChange={(e) => setForm((f) => ({ ...f, status: e.target.value, date: today, nextDate: '' }))}
+        >
+          <MenuItem value="done">{t('petCare.health.careForm.done')}</MenuItem>
+          <MenuItem value="upcoming">{t('petCare.health.careForm.upcoming')}</MenuItem>
+        </TextField>
+        <TextField
+          label={t(done ? 'petCare.health.careForm.doneDate' : 'petCare.health.careForm.plannedDate')} type="date" required
+          value={form.date} onChange={set('date')} InputLabelProps={{ shrink: true }}
+          inputProps={done ? { max: today } : { min: today }} sx={fieldSx}
+        />
+        {done && (
+          <TextField
+            label={t('petCare.health.careForm.nextDate')} type="date" value={form.nextDate} onChange={set('nextDate')}
+            InputLabelProps={{ shrink: true }} inputProps={{ min: today }} sx={fieldSx}
+          />
+        )}
+        <DialogActions onClose={onClose} saving={saving} submitLabel={t('petCare.health.careForm.submit')} />
+      </Box>
     </PetCareDialog>
   );
 };

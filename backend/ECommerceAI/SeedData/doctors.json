@@ -1,0 +1,38 @@
+[
+  {
+    "id": "d1",
+    "name": { "vi": "BS. Minh Anh", "en": "Dr. Minh Anh" },
+    "specialty": { "vi": "Khám tổng quát · Chó & mèo", "en": "General check-ups · Dogs & cats" },
+    "rating": 4.9,
+    "avatar": "👩‍⚕️",
+    "available": true,
+    "order": 1
+  },
+  {
+    "id": "d2",
+    "name": { "vi": "BS. Tuấn Kiệt", "en": "Dr. Tuấn Kiệt" },
+    "specialty": { "vi": "Tư vấn dinh dưỡng · Chăm sóc dự phòng", "en": "Nutrition advice · Preventive care" },
+    "rating": 4.8,
+    "avatar": "👨‍⚕️",
+    "available": false,
+    "order": 2
+  },
+  {
+    "id": "d3",
+    "name": { "vi": "BS. Thu Hà", "en": "Dr. Thu Hà" },
+    "specialty": { "vi": "Da liễu · Tai & lông", "en": "Dermatology · Ears & coat" },
+    "rating": 4.7,
+    "avatar": "👩‍⚕️",
+    "available": true,
+    "order": 3
+  },
+  {
+    "id": "d4",
+    "name": { "vi": "BS. Quốc Bảo", "en": "Dr. Quốc Bảo" },
+    "specialty": { "vi": "Răng miệng · Ngoại khoa", "en": "Dentistry · Surgery" },
+    "rating": 4.8,
+    "avatar": "👨‍⚕️",
+    "available": true,
+    "order": 4
+  }
+]

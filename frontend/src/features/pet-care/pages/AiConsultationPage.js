@@ -8,10 +8,11 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import { usePetCare } from '../store/PetCareContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { durations, symptomGroups } from '../data/mockData';
+import { durations, symptomGroups } from '../data/constants';
 import { API_URL } from '../../../config/api';
 import { classifyQuestion } from '../utils/triage';
-import { Card, PageHeader, Pill, formatAge } from '../components/common';
+import { Card, PageHeader, Pill } from '../components/common';
+import { breedName, formatAge } from '../utils/format';
 import { pc, fieldSx, primaryBtnSx } from '../petCareStyles';
 
 const nowTime = () => new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -45,7 +46,7 @@ const ChatMessage = ({ msg }) => {
   if (isBot && msg.replyKey) {
     text = t(`petCare.chat.replies.${msg.replyKey}`, {
       pet: msg.petName || t('petCare.chat.defaultPet'),
-      duration: msg.duration ? t(`petCare.chat.durations.${msg.duration}`) : '',
+      duration: msg.duration ? t(`petCare.chat.durations.${msg.duration}`) : t('petCare.chat.noneSelected'),
     });
     if (!['greeting', 'emergency'].includes(msg.replyKey)) text += `\n\n${t('petCare.chat.replies.bookingHint')}`;
     if (msg.note) text = `${t(msg.note)}\n\n${text}`;
@@ -84,10 +85,13 @@ const AiConsultationPage = () => {
   const [messages, setMessages] = useState(() => [botMsg('greeting')]);
   const [input, setInput] = useState('');
   const [petId, setPetId] = useState(pets[0]?.id || '');
-  const [duration, setDuration] = useState(durations[0]);
+  // Để trống tới khi người dùng chọn, không tự gửi thời gian triệu chứng cho AI
+  const [duration, setDuration] = useState('');
   const [symptoms, setSymptoms] = useState([]);
   const [fileName, setFileName] = useState('');
   const bodyRef = useRef(null);
+  // Tăng khi bấm "Bắt đầu lại" để bỏ qua câu trả lời đang chờ của cuộc trò chuyện cũ
+  const chatId = useRef(0);
 
   const pet = pets.find((p) => p.id === petId);
 
@@ -114,6 +118,7 @@ const AiConsultationPage = () => {
     setMessages((m) => [...m, questionMsg]);
     setInput('');
     setLoading(true);
+    const currentChat = chatId.current;
     try {
       const res = await fetch(`${API_URL}/vetai.ctr/chat`, {
         method: 'POST',
@@ -121,19 +126,20 @@ const AiConsultationPage = () => {
         body: JSON.stringify({
           lang,
           messages: history,
-          duration: t(`petCare.chat.durations.${duration}`),
+          duration: duration ? t(`petCare.chat.durations.${duration}`) : null,
           symptoms: symptoms.map((s) => t(`petCare.chat.symptoms.${s}`)),
           pet: pet && {
             name: pet.name,
             species: t(`petCare.species.${pet.species}`),
-            breed: pick(pet.breed),
+            breed: breedName(pet, pick, t),
             sex: t(`petCare.sex.${pet.sex}`),
-            age: formatAge(pet.age, t),
-            weight: pet.weight,
+            age: formatAge(pet, t),
+            weight: pet.weight > 0 ? pet.weight : null,
           },
         }),
       });
       const result = await res.json().catch(() => null);
+      if (currentChat !== chatId.current) return;
       if (res.ok && result?.data?.reply) {
         setMessages((m) => [...m, aiMsg(result.data.reply, result.data.emergency)]);
       } else if (res.status === 429) {
@@ -144,9 +150,10 @@ const AiConsultationPage = () => {
     } catch (err) {
       // Backend/AI không khả dụng: quay về gợi ý dựng sẵn theo từ khóa
       console.warn('Vet AI unavailable, using local fallback:', err);
+      if (currentChat !== chatId.current) return;
       setMessages((m) => [...m, botMsg(classifyQuestion(question), pet?.name, duration, 'petCare.chat.offline')]);
     } finally {
-      setLoading(false);
+      if (currentChat === chatId.current) setLoading(false);
     }
   };
 
@@ -156,12 +163,16 @@ const AiConsultationPage = () => {
   const sendSymptomForm = () => {
     send(t('petCare.chat.formMessage', {
       pet: pet?.name || t('petCare.chat.defaultPet'),
-      duration: t(`petCare.chat.durations.${duration}`),
+      duration: duration ? t(`petCare.chat.durations.${duration}`) : t('petCare.chat.noneSelected'),
       symptoms: symptoms.map((s) => t(`petCare.chat.symptoms.${s}`)).join(', ') || t('petCare.chat.noneSelected'),
     }));
   };
 
   const resetChat = () => {
+    chatId.current += 1;
+    setLoading(false);
+    setInput('');
+    setDuration('');
     setMessages([botMsg('greeting')]);
     setSymptoms([]);
     setFileName('');
@@ -231,7 +242,7 @@ const AiConsultationPage = () => {
             sx={{ display: 'flex', gap: 1.5, px: 2.5, pt: 1.5, borderTop: `1px solid ${pc.border}` }}
           >
             <TextField
-              fullWidth size="small" placeholder={t('petCare.chat.placeholder')} value={input}
+              fullWidth size="small" placeholder={t('petCare.chat.placeholder')} value={input} inputProps={{ maxLength: 1500 }}
               onChange={(e) => setInput(e.target.value)} sx={fieldSx}
             />
             <IconButton type="submit" disabled={loading} aria-label={t('petCare.chat.send')} sx={{ bgcolor: pc.primary, color: '#fff', borderRadius: '12px', width: 44, height: 40, '&:hover': { bgcolor: pc.primaryDark }, '&.Mui-disabled': { bgcolor: pc.primaryBorder, color: '#fff' } }}>
@@ -256,7 +267,11 @@ const AiConsultationPage = () => {
             </TextField>
 
             <FieldLabel>{t('petCare.chat.durationLabel')}</FieldLabel>
-            <TextField select fullWidth size="small" value={duration} onChange={(e) => setDuration(e.target.value)} sx={{ ...fieldSx, mb: 2 }}>
+            <TextField
+              select fullWidth size="small" value={duration} onChange={(e) => setDuration(e.target.value)} sx={{ ...fieldSx, mb: 2 }}
+              SelectProps={{ displayEmpty: true }}
+            >
+              <MenuItem value=""><em>{t('petCare.chat.noneSelected')}</em></MenuItem>
               {durations.map((d) => <MenuItem key={d} value={d}>{t(`petCare.chat.durations.${d}`)}</MenuItem>)}
             </TextField>
 

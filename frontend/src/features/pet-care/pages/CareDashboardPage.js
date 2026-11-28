@@ -11,7 +11,8 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AddIcon from '@mui/icons-material/Add';
 import { usePetCare } from '../store/PetCareContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { Card, Notice, PetAvatar, SectionHeading, TextLink, formatAge } from '../components/common';
+import { Card, EmptyText, Notice, PetAvatar, SectionHeading, TextLink } from '../components/common';
+import { breedName, formatAge, formatWeight } from '../utils/format';
 import { PetFormDialog } from '../components/dialogs';
 import { pc, cardSx, iconBoxSx, primaryBtnSx, outlineBtnSx } from '../petCareStyles';
 
@@ -37,7 +38,7 @@ const reminderTone = {
 const CareDashboardPage = () => {
   const navigate = useNavigate();
   const { t, pick, formatDate } = useLanguage();
-  const { pets, reminders, savePet, notify } = usePetCare();
+  const { pets, reminders, savePet, notify, requireLogin } = usePetCare();
   const [petDialogOpen, setPetDialogOpen] = useState(false);
 
   return (
@@ -128,6 +129,7 @@ const CareDashboardPage = () => {
             subtitle={t('petCare.dashboard.familySubtitle')}
             action={<TextLink to="/pet-care/pets">{t('petCare.dashboard.viewAll')}</TextLink>}
           />
+          {!pets.length && <Card><EmptyText>{t('petCare.data.noPets')}</EmptyText></Card>}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
             {pets.slice(0, 2).map((p) => (
               <Card key={p.id} sx={{ p: 2.5, display: 'flex', gap: 2, alignItems: 'flex-start' }}>
@@ -138,7 +140,7 @@ const CareDashboardPage = () => {
                     <Box component="span" sx={{ fontSize: 11, fontWeight: 500, color: pc.faint }}>· {t(`petCare.species.${p.species}`)}</Box>
                   </Typography>
                   <Typography sx={{ color: pc.muted, fontSize: 12, mt: 0.5, lineHeight: 1.7 }}>
-                    {pick(p.breed)} · {formatAge(p.age, t)}<br />{p.weight} kg
+                    {breedName(p, pick, t)} · {formatAge(p, t)}<br />{formatWeight(p.weight, t)}
                   </Typography>
                   <Box sx={{ mt: 1 }}><TextLink to="/pet-care/pets">{t('petCare.dashboard.viewProfile')}</TextLink></Box>
                 </Box>
@@ -155,6 +157,7 @@ const CareDashboardPage = () => {
             action={<TextLink to="/pet-care/health">{t('petCare.dashboard.viewSchedule')}</TextLink>}
           />
           <Card sx={{ p: { xs: 1, sm: 1.5 } }}>
+            {!reminders.length && <EmptyText>{t('petCare.data.noReminders')}</EmptyText>}
             {reminders.map((r) => {
               const [bg, color] = reminderTone[r.tone] || reminderTone.pink;
               return (
@@ -164,7 +167,7 @@ const CareDashboardPage = () => {
                     <Typography sx={{ fontWeight: 700, color: pc.ink, fontSize: 14 }}>{pick(r.title)}</Typography>
                     <Typography sx={{ color: pc.faint, fontSize: 12, mt: 0.25 }}>{pick(r.note)}</Typography>
                   </Box>
-                  <Typography sx={{ color: pc.faint, fontSize: 11, whiteSpace: 'nowrap' }}>
+                  <Typography sx={{ color: r.overdue ? pc.red : pc.faint, fontWeight: r.overdue ? 800 : 400, fontSize: 11, whiteSpace: 'nowrap' }}>
                     {formatDate(r.date, { day: '2-digit', month: 'short' })}
                   </Typography>
                 </Box>
@@ -181,14 +184,14 @@ const CareDashboardPage = () => {
           <Typography sx={{ fontWeight: 800, color: pc.ink, fontSize: 14 }}>{t('petCare.dashboard.newPetTitle')}</Typography>
           <Typography sx={{ color: pc.muted, fontSize: 12 }}>{t('petCare.dashboard.newPetText')}</Typography>
         </Box>
-        <Button startIcon={<AddIcon />} sx={outlineBtnSx} onClick={() => setPetDialogOpen(true)}>{t('petCare.dashboard.addPet')}</Button>
+        <Button startIcon={<AddIcon />} sx={outlineBtnSx} onClick={() => requireLogin() && setPetDialogOpen(true)}>{t('petCare.dashboard.addPet')}</Button>
       </Card>
 
       <PetFormDialog
         open={petDialogOpen}
         onClose={() => setPetDialogOpen(false)}
-        onSave={(pet) => {
-          savePet(pet);
+        onSave={async (pet) => {
+          if (!(await savePet(pet))) return;
           setPetDialogOpen(false);
           notify(t('petCare.pets.added', { name: pet.name }));
         }}

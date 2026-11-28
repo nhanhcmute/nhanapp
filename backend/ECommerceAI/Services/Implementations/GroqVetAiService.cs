@@ -20,6 +20,7 @@ namespace ECommerceAI.Services.Implementations
         // Dấu hiệu cấp cứu được kiểm tra ở server trước khi gọi AI - không phụ thuộc vào câu trả lời của mô hình.
         private static readonly Regex EmergencyPattern = new(
             @"khó thở|không thở|co giật|bất tỉnh|ngất|chảy máu nhiều|ngộ độc|độc chất|ăn phải thuốc|" +
+            @"kho tho|khong tho|co giat|bat tinh|\bngat\b|chay mau nhieu|ngo doc|doc chat|bí tiểu|không đi tiểu được|không tiểu được|" +
             @"can'?t breathe|not breathing|trouble breathing|seizure|convuls|unconscious|collaps|heavy bleeding|poison|toxic",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 

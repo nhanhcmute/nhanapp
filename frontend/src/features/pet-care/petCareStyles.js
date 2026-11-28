@@ -79,6 +79,7 @@ export const iconBoxSx = (bg, color) => ({
 
 export const tonePill = {
   green: { bgcolor: pc.greenSoft, color: pc.green },
+  red: { bgcolor: pc.redSoft, color: pc.red },
   amber: { bgcolor: pc.amberSoft, color: pc.amber },
   blue: { bgcolor: pc.blueSoft, color: pc.blue },
   pink: { bgcolor: pc.primarySoft, color: pc.primary },
