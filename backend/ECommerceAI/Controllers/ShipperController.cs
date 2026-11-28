@@ -1,3 +1,4 @@
+using ECommerceAI.Services.Auth;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.Models.Order;
@@ -8,6 +9,7 @@ using ECommerceAI.Services.Interfaces;
 namespace ECommerceAI.Controllers
 {
     [ApiController]
+    [Authorize(Roles = Roles.AdminOrShipper)]
     [Route("api/shipper")]
     public class ShipperController : ControllerBase
     {
@@ -47,15 +49,10 @@ namespace ECommerceAI.Controllers
         /// POST /api/shipper/orders/{id}/accept - Shipper nhận đơn
         /// </summary>
         [HttpPost("orders/{id}/accept")]
-        public async Task<IActionResult> AcceptOrder(string id, [FromQuery] string shipperId)
+        public async Task<IActionResult> AcceptOrder(string id)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(shipperId))
-                {
-                    return BadRequest(new { status = 400, message = "shipperId là bắt buộc" });
-                }
-
                 var order = await _orderRepo.GetByIdAsync(id);
                 if (order == null)
                 {
@@ -73,7 +70,7 @@ namespace ECommerceAI.Controllers
                 }
 
                 // Gán shipper atomic: nếu 2 shipper cùng nhận thì chỉ người đầu tiên thành công
-                var before = await _orderRepo.TryAssignShipperAsync(id, shipperId);
+                var before = await _orderRepo.TryAssignShipperAsync(id, User.UserId()!);
                 if (before == null)
                 {
                     var latest = await _orderRepo.GetByIdAsync(id);
@@ -84,7 +81,7 @@ namespace ECommerceAI.Controllers
                 }
 
                 order = before;
-                order.ShipperId = shipperId;
+                order.ShipperId = User.UserId()!;
                 order.Status = OrderStatus.SHIPPING;
 
                 // Log status (dùng trạng thái thật trước khi nhận, không mặc định PROCESSING)
@@ -93,7 +90,7 @@ namespace ECommerceAI.Controllers
                     OrderId = id,
                     OldStatus = before.Status,
                     NewStatus = OrderStatus.SHIPPING,
-                    ChangedByUserId = shipperId,
+                    ChangedByUserId = User.UserId()!,
                     Note = "Shipper accepted order"
                 });
 
@@ -121,11 +118,11 @@ namespace ECommerceAI.Controllers
         /// GET /api/shipper/orders/my-orders - Lấy danh sách đơn đang giao của shipper
         /// </summary>
         [HttpGet("orders/my-orders")]
-        public async Task<IActionResult> GetMyOrders([FromQuery] string shipperId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        public async Task<IActionResult> GetMyOrders([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
             try
             {
-                var result = await _orderRepo.GetByShipperIdAsync(shipperId, page, pageSize, OrderStatus.SHIPPING);
+                var result = await _orderRepo.GetByShipperIdAsync(User.UserId()!, page, pageSize, OrderStatus.SHIPPING);
                 return Ok(new { status = 200, message = "Success", data = result });
             }
             catch (Exception ex)
@@ -139,7 +136,7 @@ namespace ECommerceAI.Controllers
         /// POST /api/shipper/orders/{id}/complete - Hoàn thành đơn hàng (Giao thành công)
         /// </summary>
         [HttpPost("orders/{id}/complete")]
-        public async Task<IActionResult> CompleteOrder(string id, [FromQuery] string shipperId)
+        public async Task<IActionResult> CompleteOrder(string id)
         {
             try
             {
@@ -149,14 +146,14 @@ namespace ECommerceAI.Controllers
                     return NotFound(new { status = 404, message = "Order not found" });
                 }
 
-                if (order.ShipperId != shipperId)
+                if (order.ShipperId != User.UserId()!)
                 {
                     // Forbid() cần authentication scheme (dự án chưa cấu hình) nên sẽ ném lỗi 500, trả 403 trực tiếp
                     return StatusCode(403, new { status = 403, message = "You can only complete your own orders" });
                 }
 
                 // Hoàn tất qua workflow để cập nhật cả payment record (COD: thu tiền khi giao)
-                var result = await _workflow.CompleteAsync(order, shipperId, "Order delivered successfully");
+                var result = await _workflow.CompleteAsync(order, User.UserId()!, "Order delivered successfully");
                 if (!result.Success)
                 {
                     return StatusCode(result.StatusCode, new { status = result.StatusCode, message = result.Message });
@@ -176,7 +173,7 @@ namespace ECommerceAI.Controllers
         /// POST /api/shipper/orders/{id}/cancel - Shipper hủy đơn đã nhận (chưa giao)
         /// </summary>
         [HttpPost("orders/{id}/cancel")]
-        public async Task<IActionResult> CancelOrder(string id, [FromQuery] string shipperId, [FromBody] string? reason = null)
+        public async Task<IActionResult> CancelOrder(string id, [FromBody] string? reason = null)
         {
             try
             {
@@ -186,7 +183,7 @@ namespace ECommerceAI.Controllers
                     return NotFound(new { status = 404, message = "Order not found" });
                 }
 
-                if (order.ShipperId != shipperId)
+                if (order.ShipperId != User.UserId()!)
                 {
                     return StatusCode(403, new { status = 403, message = "You can only cancel your own orders" });
                 }
@@ -216,7 +213,7 @@ namespace ECommerceAI.Controllers
                     OrderId = id,
                     OldStatus = oldStatus,
                     NewStatus = OrderStatus.PROCESSING,
-                    ChangedByUserId = shipperId,
+                    ChangedByUserId = User.UserId()!,
                     Note = $"Shipper cancelled order: {reason ?? "No reason provided"}"
                 });
 
@@ -233,7 +230,7 @@ namespace ECommerceAI.Controllers
         /// POST /api/shipper/orders/{id}/fail - Giao hàng thất bại
         /// </summary>
         [HttpPost("orders/{id}/fail")]
-        public async Task<IActionResult> FailOrder(string id, [FromQuery] string shipperId, [FromBody] string reason)
+        public async Task<IActionResult> FailOrder(string id, [FromBody] string reason)
         {
             try
             {
@@ -243,7 +240,7 @@ namespace ECommerceAI.Controllers
                     return NotFound(new { status = 404, message = "Order not found" });
                 }
 
-                if (order.ShipperId != shipperId)
+                if (order.ShipperId != User.UserId()!)
                 {
                     return StatusCode(403, new { status = 403, message = "You can only update your own orders" });
                 }
@@ -271,7 +268,7 @@ namespace ECommerceAI.Controllers
                     OrderId = id,
                     OldStatus = oldStatus,
                     NewStatus = OrderStatus.PENDING_CONFIRM,
-                    ChangedByUserId = shipperId,
+                    ChangedByUserId = User.UserId()!,
                     Note = $"Delivery failed: {reason}"
                 });
 
@@ -297,12 +294,12 @@ namespace ECommerceAI.Controllers
         /// GET /api/shipper/history - Lịch sử giao hàng
         /// </summary>
         [HttpGet("history")]
-        public async Task<IActionResult> GetHistory([FromQuery] string shipperId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        public async Task<IActionResult> GetHistory([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
             try
             {
                 // Lấy các đơn đã hoàn thành bởi shipper này
-                var result = await _orderRepo.GetByShipperIdAsync(shipperId, page, pageSize, OrderStatus.COMPLETED);
+                var result = await _orderRepo.GetByShipperIdAsync(User.UserId()!, page, pageSize, OrderStatus.COMPLETED);
                 return Ok(new { status = 200, message = "Success", data = result });
             }
             catch (Exception ex)

@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.DTOs.Payment;
@@ -101,6 +103,16 @@ namespace ECommerceAI.Controllers
                     {
                         status = 404,
                         message = "Không tìm thấy đơn hàng",
+                        data = (object?)null
+                    });
+                }
+
+                if (!User.CanAccess(order.CustomerId))
+                {
+                    return StatusCode(User.UserId() == null ? 401 : 403, new
+                    {
+                        status = User.UserId() == null ? 401 : 403,
+                        message = "Bạn không có quyền truy cập đơn hàng này",
                         data = (object?)null
                     });
                 }
@@ -393,6 +405,16 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
+                if (!User.CanAccess(order.CustomerId))
+                {
+                    return StatusCode(User.UserId() == null ? 401 : 403, new
+                    {
+                        status = User.UserId() == null ? 401 : 403,
+                        message = "Bạn không có quyền truy cập đơn hàng này",
+                        data = (object?)null
+                    });
+                }
+
                 return Ok(new
                 {
                     status = 200,
@@ -423,6 +445,7 @@ namespace ECommerceAI.Controllers
         /// <summary>
         /// POST /api/payments/webhook/{provider} - Webhook từ cổng thanh toán
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("webhook/{provider}")]
         public async Task<IActionResult> Webhook(string provider, [FromBody] Dictionary<string, object> webhookData)
         {

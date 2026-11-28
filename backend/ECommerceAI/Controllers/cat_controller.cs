@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Models.Pet;
 using ECommerceAI.Models.Common;
@@ -214,6 +216,7 @@ namespace ECommerceAI.Controllers
         /// <summary>
         /// Tạo cat mới
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("create")]
 public async Task<IActionResult> Create([FromBody] cat_model cat)
 {
@@ -253,6 +256,7 @@ public async Task<IActionResult> Create([FromBody] cat_model cat)
         /// <summary>
         /// Cập nhật cat
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("update")]
         public async Task<IActionResult> Update([FromForm] string id, [FromForm] string? name = null, [FromForm] string? origin = null, [FromForm] IFormFile? image = null, [FromForm] string? image_data = null)
         {
@@ -330,6 +334,7 @@ public async Task<IActionResult> Create([FromBody] cat_model cat)
         /// <summary>
         /// Xóa cat
         /// </summary>
+[Authorize(Roles = Roles.Admin)]
 [HttpPost("delete")]
 public async Task<IActionResult> delete([FromBody] string? id)
 {
@@ -381,6 +386,7 @@ public async Task<IActionResult> delete([FromBody] string? id)
         /// <summary>
         /// Import nhiều cats từ JSON
         /// </summary>
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost("bulk_import")]
         public async Task<IActionResult> bulk_import([FromBody] IEnumerable<cat_model> cats)
         {

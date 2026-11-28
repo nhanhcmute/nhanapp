@@ -1,3 +1,5 @@
+using ECommerceAI.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAI.Repositories.Interfaces;
 using ECommerceAI.DTOs.Admin;
@@ -9,6 +11,7 @@ using ECommerceAI.Services.Interfaces;
 namespace ECommerceAI.Controllers
 {
     [ApiController]
+    [Authorize(Roles = Roles.Admin)]
     [Route("api/admin/orders")]
     public class AdminOrderController : ControllerBase
     {
@@ -197,7 +200,7 @@ namespace ECommerceAI.Controllers
         /// để không bỏ sót trừ/hoàn kho và cập nhật thanh toán.
         /// </summary>
         [HttpPatch("{orderId}")]
-        public async Task<IActionResult> UpdateOrder(string orderId, [FromBody] UpdateOrderRequest request, [FromQuery] string? adminUserId)
+        public async Task<IActionResult> UpdateOrder(string orderId, [FromBody] UpdateOrderRequest request)
         {
             try
             {
@@ -218,7 +221,7 @@ namespace ECommerceAI.Controllers
 
                     if (newStatus != order.Status)
                     {
-                        return ToResponse(await _workflow.ChangeStatusAsync(order, newStatus, adminUserId, request.AdminNote));
+                        return ToResponse(await _workflow.ChangeStatusAsync(order, newStatus, User.UserId(), request.AdminNote));
                     }
                 }
 
@@ -246,13 +249,13 @@ namespace ECommerceAI.Controllers
         /// POST /api/admin/orders/{orderId}/confirm - Admin xác nhận đơn (trừ kho)
         /// </summary>
         [HttpPost("{orderId}/confirm")]
-        public async Task<IActionResult> ConfirmOrder(string orderId, [FromQuery] string? adminUserId)
+        public async Task<IActionResult> ConfirmOrder(string orderId)
         {
             try
             {
                 var order = await _orderRepo.GetByIdAsync(orderId);
                 if (order == null) return OrderNotFound();
-                return ToResponse(await _workflow.ConfirmAsync(order, adminUserId));
+                return ToResponse(await _workflow.ConfirmAsync(order, User.UserId()));
             }
             catch (Exception ex)
             {
@@ -264,13 +267,13 @@ namespace ECommerceAI.Controllers
         /// POST /api/admin/orders/{orderId}/ship - Admin bàn giao đơn cho vận chuyển
         /// </summary>
         [HttpPost("{orderId}/ship")]
-        public async Task<IActionResult> ShipOrder(string orderId, [FromQuery] string? adminUserId)
+        public async Task<IActionResult> ShipOrder(string orderId)
         {
             try
             {
                 var order = await _orderRepo.GetByIdAsync(orderId);
                 if (order == null) return OrderNotFound();
-                return ToResponse(await _workflow.ShipAsync(order, adminUserId));
+                return ToResponse(await _workflow.ShipAsync(order, User.UserId()));
             }
             catch (Exception ex)
             {
@@ -282,13 +285,13 @@ namespace ECommerceAI.Controllers
         /// POST /api/admin/orders/{orderId}/complete - Admin hoàn tất đơn
         /// </summary>
         [HttpPost("{orderId}/complete")]
-        public async Task<IActionResult> CompleteOrder(string orderId, [FromQuery] string? adminUserId)
+        public async Task<IActionResult> CompleteOrder(string orderId)
         {
             try
             {
                 var order = await _orderRepo.GetByIdAsync(orderId);
                 if (order == null) return OrderNotFound();
-                return ToResponse(await _workflow.CompleteAsync(order, adminUserId));
+                return ToResponse(await _workflow.CompleteAsync(order, User.UserId()));
             }
             catch (Exception ex)
             {
@@ -300,13 +303,13 @@ namespace ECommerceAI.Controllers
         /// POST /api/admin/orders/{orderId}/cancel - Admin hủy đơn chưa giao (hoàn kho nếu đã trừ)
         /// </summary>
         [HttpPost("{orderId}/cancel")]
-        public async Task<IActionResult> CancelOrder(string orderId, [FromQuery] string? adminUserId, [FromQuery] string? note)
+        public async Task<IActionResult> CancelOrder(string orderId, [FromQuery] string? note)
         {
             try
             {
                 var order = await _orderRepo.GetByIdAsync(orderId);
                 if (order == null) return OrderNotFound();
-                return ToResponse(await _workflow.CancelAsync(order, adminUserId, note, byCustomer: false));
+                return ToResponse(await _workflow.CancelAsync(order, User.UserId(), note, byCustomer: false));
             }
             catch (Exception ex)
             {
@@ -318,13 +321,13 @@ namespace ECommerceAI.Controllers
         /// POST /api/admin/orders/{orderId}/refund - Admin hoàn/đổi trả
         /// </summary>
         [HttpPost("{orderId}/refund")]
-        public async Task<IActionResult> RefundOrder(string orderId, [FromQuery] string? adminUserId, [FromQuery] string? note)
+        public async Task<IActionResult> RefundOrder(string orderId, [FromQuery] string? note)
         {
             try
             {
                 var order = await _orderRepo.GetByIdAsync(orderId);
                 if (order == null) return OrderNotFound();
-                return ToResponse(await _workflow.RefundAsync(order, adminUserId, note));
+                return ToResponse(await _workflow.RefundAsync(order, User.UserId(), note));
             }
             catch (Exception ex)
             {
