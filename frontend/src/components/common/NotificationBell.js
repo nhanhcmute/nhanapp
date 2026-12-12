@@ -27,10 +27,11 @@ import notificationService from "../../services/notificationService";
 import useAuthStore from "../../store/useAuthStore"; // Assuming you have this
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale/vi";
+import { enUS } from "date-fns/locale/en-US";
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const NotificationBell = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [anchorEl, setAnchorEl] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -66,9 +67,12 @@ const NotificationBell = () => {
       // Polling every 60 seconds
       intervalRef.current = setInterval(fetchNotifications, 60000);
     }
+    // Trang Thông báo vừa đổi trạng thái thì cập nhật chuông ngay
+    window.addEventListener('notifications-changed', fetchNotifications);
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
+      window.removeEventListener('notifications-changed', fetchNotifications);
     };
   }, [user]);
 
@@ -119,9 +123,9 @@ const NotificationBell = () => {
   const getIcon = (type) => {
     switch (type) {
       case "ORDER_STATUS":
-        return <ShippingIcon color="primary" />;
+        return <ShippingIcon sx={{ color: '#ff6b81' }} />;
       case "PROMOTION":
-        return <InfoIcon color="secondary" />;
+        return <InfoIcon sx={{ color: '#ff6b81' }} />;
       case "SYSTEM":
         return <InfoIcon color="action" />;
       default:
@@ -168,7 +172,7 @@ const NotificationBell = () => {
             {t('account.alerts.bellTitle')}
           </Typography>
           {unreadCount > 0 && (
-            <Button size="small" onClick={handleMarkAllRead}>
+            <Button size="small" onClick={handleMarkAllRead} sx={{ color: '#ff6b81' }}>
               {t('account.alerts.markRead')}
             </Button>
           )}
@@ -234,7 +238,7 @@ const NotificationBell = () => {
                         >
                           {formatDistanceToNow(new Date(notification.createdAt), {
                             addSuffix: true,
-                            locale: vi,
+                            locale: lang === 'en' ? enUS : vi,
                           })}
                         </Typography>
                       </React.Fragment>
@@ -242,8 +246,7 @@ const NotificationBell = () => {
                   />
                   {!notification.isRead && (
                     <DotIcon
-                      color="primary"
-                      sx={{ fontSize: 12, mt: 1, ml: 1 }}
+                      sx={{ fontSize: 12, mt: 1, ml: 1, color: '#ff6b81' }}
                     />
                   )}
                 </ListItem>
@@ -260,7 +263,7 @@ const NotificationBell = () => {
             borderTop: "1px solid #eee",
           }}
         >
-          <Button size="small" fullWidth onClick={() => navigate("/notifications")}>
+          <Button size="small" fullWidth onClick={() => { handleClose(); navigate("/alerts"); }} sx={{ color: '#ff6b81' }}>
             {t('account.alerts.viewAll')}
           </Button>
         </Box>

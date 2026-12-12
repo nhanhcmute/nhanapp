@@ -5,6 +5,7 @@ import Sidebar from '../components/layout/Sidebar';
 import { API_URL } from '../config/api';
 import { apiFetch, getUser } from '../utils/auth';
 import { useLanguage } from '../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 const ChangePassword = () => {
   const { t } = useLanguage();
@@ -61,7 +62,7 @@ const ChangePassword = () => {
       setSuccess(true);
 
       setTimeout(() => {
-        alert(t('auth.passwordChanged'));
+        toast.success(t('auth.passwordChanged'));
         navigate('/'); // Điều hướng về trang chính sau khi đổi mật khẩu
       }, 2000);
     } catch (err) {

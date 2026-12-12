@@ -40,6 +40,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import PaymentIcon from '@mui/icons-material/Payment';
 import ShoppingCartCheckoutIcon from '@mui/icons-material/ShoppingCartCheckout';
 import { useLanguage } from '../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 // Import ảnh từ thư mục
 const importImages = () => {
@@ -86,6 +87,7 @@ const CheckoutPage = () => {
         province: '',
         district: '',
         ward: '',
+        street: '',
         details: '',
         addressType: '',
     });
@@ -324,24 +326,6 @@ const CheckoutPage = () => {
         });
     };
 
-    // Cập nhật địa chỉ
-    const handleEditAddress = () => {
-        // Kiểm tra dữ liệu địa chỉ có đầy đủ thông tin không
-        if (!newAddress.fullName || !newAddress.phone || !newAddress.province || !newAddress.district || !newAddress.ward || !newAddress.addressType || !newAddress.street) {
-            alert(t('checkout.address.errors.fillAll'));
-            return;
-        }
-        const updatedAddress = { ...newAddress };
-        const addresses = JSON.parse(localStorage.getItem('addresses')) || [];
-        const updatedAddresses = addresses.map(address =>
-            address.id === newAddress.id ? updatedAddress : address
-        );
-        localStorage.setItem('addresses', JSON.stringify(updatedAddresses));
-        setDefaultAddress(updatedAddress);
-        setOpenDialog(false);
-    };
-
-
     useEffect(() => {
         setCart(contextCart || []);
     }, [contextCart]);
@@ -368,19 +352,19 @@ const CheckoutPage = () => {
         if (submitting) return;
 
         if (!cart || cart.length === 0) {
-            alert(t('checkout.pay.emptyCartAlert'));
+            toast.warning(t('checkout.pay.emptyCartAlert'));
             navigate('/cart');
             return;
         }
 
         if (!defaultAddress) {
-            alert(t('checkout.pay.needAddress'));
+            toast.warning(t('checkout.pay.needAddress'));
             return;
         }
 
         const selectedProducts = cart.filter((product) => selectedItems[product.id]);
         if (selectedProducts.length === 0) {
-            alert(t('checkout.pay.needItem'));
+            toast.warning(t('checkout.pay.needItem'));
             return;
         }
 
@@ -438,22 +422,23 @@ const CheckoutPage = () => {
 
                 // Thanh toán online: tạo link MoMo rồi chuyển sang trang MoMo, kết quả xem ở /payment/result
                 const orderId = result.data?.orderId;
+                // Đơn đã tạo: thay trang thanh toán trong lịch sử bằng trang Đơn hàng, để bấm Back từ MoMo
+                // không quay lại trang thanh toán đã trống (và có nút thanh toán lại ở đó)
+                navigate('/orders', { replace: true });
                 if (backendPaymentMethod !== 'COD' && orderId) {
                     const paymentError = await paymentService.redirectToMoMo(orderId);
                     if (!paymentError) return; // trình duyệt đang chuyển sang MoMo
-                    alert(`Đã tạo đơn hàng nhưng chưa mở được trang thanh toán: ${paymentError}. Bạn có thể thanh toán lại trong mục Đơn hàng.`);
-                    navigate('/orders');
+                    toast.warning(`Đã tạo đơn hàng nhưng chưa mở được trang thanh toán: ${paymentError}. Bạn có thể thanh toán lại trong mục Đơn hàng.`);
                     return;
                 }
 
-                alert(t('checkout.pay.success'));
-                navigate('/orders');
+                toast.success(t('checkout.pay.success'));
             } else {
-                alert(result.message || t('checkout.pay.createFailed'));
+                toast.error(result.message || t('checkout.pay.createFailed'));
             }
         } catch (error) {
             console.error('Lỗi khi xử lý thanh toán:', error);
-            alert(t('checkout.pay.retry'));
+            toast.error(t('checkout.pay.retry'));
         } finally {
             setSubmitting(false);
         }
@@ -462,31 +447,26 @@ const CheckoutPage = () => {
     // Mở và đóng dialog chỉnh sửa địa chỉ
     const handleOpenDialog = () => {
         if (defaultAddress) {
-            setNewAddress({
-                fullName: defaultAddress.fullName,
-                phone: defaultAddress.phone,
-                province: defaultAddress.province,
-                district: defaultAddress.district,
-                ward: defaultAddress.ward,
-                details: defaultAddress.details || '',
-                addressType: defaultAddress.addressType,
-            });
+            setNewAddress({ ...defaultAddress });
         }
         setOpenDialog(true);
     };
 
 
     const handleSaveAddress = () => {
-        const addresses = JSON.parse(localStorage.getItem('addresses')) || [];
+        const required = ['fullName', 'phone', 'province', 'provinceName', 'district', 'districtName', 'ward', 'wardName', 'street', 'addressType'];
+        if (required.some((field) => !String(newAddress[field] || '').trim())) {
+            toast.warning(t('checkout.address.errors.fillAll'));
+            return;
+        }
 
-        const updatedAddresses = addresses.map(address =>
-            address.isDefault ? { ...address, ...newAddress } : address
-        );
+        const saved = { ...newAddress, id: newAddress.id || Date.now().toString(), isDefault: true };
+        const others = (JSON.parse(localStorage.getItem('addresses')) || [])
+            .filter((address) => address.id !== saved.id)
+            .map((address) => ({ ...address, isDefault: false }));
+        localStorage.setItem('addresses', JSON.stringify([...others, saved]));
 
-        localStorage.setItem('addresses', JSON.stringify(updatedAddresses));
-
-        setDefaultAddress(newAddress);
-
+        setDefaultAddress(saved);
         setOpenDialog(false);
     };
 
@@ -503,7 +483,7 @@ const CheckoutPage = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
                 <FaPaw size={32} color="#ff6b81" />
                 <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                    {`🛒 ${t('checkout.pay.title')}`}
+                    {t('checkout.pay.title')}
                 </Typography>
                 <FaPaw size={32} color="#ff6b81" />
             </Box>
@@ -576,7 +556,7 @@ const CheckoutPage = () => {
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                                 <HomeIcon sx={{ color: '#ff6b81' }} />
                                 <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                                    {`📍 ${t('checkout.pay.shippingAddress')}`}
+                                    {t('checkout.pay.shippingAddress')}
                                 </Typography>
                             </Box>
                             <Divider sx={{ mb: 2, borderColor: 'rgba(255, 107, 129, 0.2)' }} />
@@ -675,7 +655,7 @@ const CheckoutPage = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
                             <FaPaw size={20} color="#ff6b81" />
                             <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                                {`🛍️ ${t('checkout.pay.selectedItems')}`}
+                                {t('checkout.pay.selectedItems')}
                             </Typography>
                         </Box>
                         <Divider sx={{ mb: 3, borderColor: 'rgba(255, 107, 129, 0.2)' }} />
@@ -782,7 +762,7 @@ const CheckoutPage = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                             <FaPaw size={20} color="#ff6b81" />
                             <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                                {`🎟️ ${t('checkout.pay.chooseVoucher')}`}
+                                {t('checkout.pay.chooseVoucher')}
                             </Typography>
                         </Box>
                         <SelectVoucher
@@ -810,7 +790,7 @@ const CheckoutPage = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
                             <LocalShippingIcon sx={{ color: '#ff6b81' }} />
                             <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                                {`🚚 ${t('checkout.pay.shippingMethod')}`}
+                                {t('checkout.pay.shippingMethod')}
                             </Typography>
                         </Box>
                         <FormControl fullWidth sx={{ mb: 3 }}>
@@ -845,7 +825,7 @@ const CheckoutPage = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
                             <PaymentIcon sx={{ color: '#ff6b81' }} />
                             <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                                {`💳 ${t('checkout.pay.paymentMethod')}`}
+                                {t('checkout.pay.paymentMethod')}
                             </Typography>
                         </Box>
                         <FormControl fullWidth sx={{ mb: 3 }}>
@@ -984,7 +964,7 @@ const CheckoutPage = () => {
                                 transition: 'all 0.3s ease',
                             }}
                         >
-                            {`🐾 ${t('checkout.pay.confirm')}`}
+                            {t('checkout.pay.confirm')}
                         </Button>
                     </Paper>
                 </>
@@ -1007,7 +987,7 @@ const CheckoutPage = () => {
                 <DialogTitle sx={{ color: '#ff6b81', fontWeight: 700 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <HomeIcon sx={{ color: '#ff6b81' }} />
-                        {newAddress.id ? `✏️ ${t('checkout.address.editTitle')}` : `➕ ${t('checkout.address.addTitle')}`}
+                        {newAddress.id ? t('checkout.address.editTitle') : t('checkout.address.addTitle')}
                     </Box>
                 </DialogTitle>
                 <DialogContent>
@@ -1068,6 +1048,7 @@ const CheckoutPage = () => {
                     <FormControl fullWidth margin="normal">
                         <InputLabel sx={{ color: '#ff6b81' }}>🏙️ {t('checkout.address.province')}</InputLabel>
                         <Select
+                            label={`🏙️ ${t('checkout.address.province')}`}
                             value={newAddress.province}
                             onChange={(e) => {
                                 const selectedProvince = provinces.find(
@@ -1095,6 +1076,7 @@ const CheckoutPage = () => {
                     <FormControl fullWidth margin="normal" disabled={!newAddress.province}>
                         <InputLabel sx={{ color: '#ff6b81' }}>🏘️ {t('checkout.address.district')}</InputLabel>
                         <Select
+                            label={`🏘️ ${t('checkout.address.district')}`}
                             value={newAddress.district}
                             onChange={(e) => {
                                 const selectedDistrict = districts.find(
@@ -1120,6 +1102,7 @@ const CheckoutPage = () => {
                     <FormControl fullWidth margin="normal" disabled={!newAddress.district}>
                         <InputLabel sx={{ color: '#ff6b81' }}>🏠 {t('checkout.address.ward')}</InputLabel>
                         <Select
+                            label={`🏠 ${t('checkout.address.ward')}`}
                             value={newAddress.ward}
                             onChange={(e) => {
                                 const selectedWard = wards.find((w) => w.code === e.target.value);
@@ -1255,7 +1238,7 @@ const CheckoutPage = () => {
                         {`❌ ${t('checkout.address.cancel')}`}
                     </Button>
                     <Button
-                        onClick={newAddress.id ? handleEditAddress : handleSaveAddress}
+                        onClick={handleSaveAddress}
                         variant="contained"
                         sx={{
                             backgroundColor: '#ff6b81',

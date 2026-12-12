@@ -135,7 +135,7 @@ const Privacy = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, marginBottom: 4 }}>
           <FaPaw size={32} color="#ff6b81" />
           <Typography variant="h4" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-            {`🔒 ${t('content.privacy.title')}`}
+            {t('content.privacy.title')}
           </Typography>
           <FaPaw size={32} color="#ff6b81" />
         </Box>

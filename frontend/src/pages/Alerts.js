@@ -3,8 +3,8 @@ import { Box, Typography, Button, Checkbox, List, ListItem, ListItemText, IconBu
 import DeleteIcon from '@mui/icons-material/Delete';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import Sidebar from '../components/layout/Sidebar';
-import { ref, onValue, update, remove } from "firebase/database";
-import { database } from '../firebaseConfig';
+import { toast } from 'react-toastify';
+import notificationService from '../services/notificationService';
 import { FaPaw } from 'react-icons/fa'; 
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -14,116 +14,48 @@ const Alerts = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Lấy dữ liệu từ Firebase
+  // Cùng nguồn dữ liệu với chuông thông báo trên Header
   useEffect(() => {
-    const notificationsRef = ref(database, "notifications");
-
-    onValue(
-      notificationsRef,
-      (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-          // Chuyển dữ liệu từ object thành array
-          const alertsArray = Object.entries(data).map(([id, value]) => ({
-            id, // Thêm id từ key của Firebase
-            ...value,
-          }));
-          
-          // Kiểm tra và chuyển đổi timestamp thành số hợp lệ
-          const alertsWithValidTimestamp = alertsArray.map((alert) => {
-            const timestamp = alert.timestamp;
-            // Kiểm tra xem timestamp có phải là số hợp lệ không
-            const validTimestamp = isNaN(new Date(timestamp).getTime()) ? 0 : new Date(timestamp).getTime(); // Nếu không hợp lệ thì đặt thành 0
-            return { ...alert, timestamp: validTimestamp };
-          });
-
-          // Sắp xếp thông báo theo thời gian
-          const sortedAlerts = alertsWithValidTimestamp.sort(
-            (a, b) => b.timestamp - a.timestamp
-          );
-          setAlerts(sortedAlerts);
-        } else {
-          setAlerts([]);
-        }
-        setLoading(false);
-      },
-      (error) => {
+    notificationService.getNotifications(1, 100)
+      .then((result) => setAlerts(result.data || []))
+      .catch((err) => {
+        console.error('Lỗi khi lấy thông báo:', err);
         setError(t('account.alerts.loadFailed'));
-        setLoading(false);
-        console.error("Lỗi khi lấy dữ liệu Firebase:", error);
-      }
-    );
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  // Đánh dấu đã đọc hoặc chưa đọc
-  const handleMarkAsRead = (id, isRead) => {
-    // Cập nhật trạng thái trong UI
-    const updatedAlerts = alerts.map((alert) =>
-      alert.id === id ? { ...alert, isRead: !isRead } : alert
-    );
-    setAlerts(updatedAlerts);
-
-    // Cập nhật trong Firebase
-    const notificationRef = ref(database, `notifications/${id}`);
-    update(notificationRef, { isRead: !isRead })
-      .then(() => {
-        console.log(`Thông báo ${id} đã cập nhật trạng thái.`);
-      })
-      .catch((error) => {
-        console.error("Lỗi khi cập nhật trạng thái thông báo:", error);
-      });
+  // Gọi API xong mới đổi giao diện, rồi báo cho chuông cập nhật số chưa đọc
+  const runAction = async (action, update) => {
+    try {
+      await action();
+      setAlerts(update);
+      window.dispatchEvent(new Event('notifications-changed'));
+    } catch (err) {
+      console.error('Lỗi khi cập nhật thông báo:', err);
+      toast.error(t('account.alerts.actionFailed'));
+    }
   };
 
-  // Xóa thông báo theo ID
-  const handleDeleteAlert = (id) => {
-    // Cập nhật giao diện (loại bỏ thông báo đã xóa)
-    setAlerts((prevAlerts) => prevAlerts.filter((alert) => alert.id !== id));
+  const handleMarkAsRead = (id) => runAction(
+    () => notificationService.markAsRead(id),
+    (list) => list.map((item) => (item.id === id ? { ...item, isRead: true } : item)),
+  );
 
-    // Xóa thông báo từ Firebase
-    const notificationRef = ref(database, `notifications/${id}`);
-    remove(notificationRef)
-      .then(() => {
-        console.log(`Thông báo ${id} đã được xóa khỏi Firebase`);
-      })
-      .catch((error) => {
-        console.error(`Lỗi khi xóa thông báo ${id} từ Firebase:`, error);
-      });
-  };
+  const handleMarkAllAsRead = () => runAction(
+    () => notificationService.markAllAsRead(),
+    (list) => list.map((item) => ({ ...item, isRead: true })),
+  );
 
-  // Xóa tất cả thông báo đã đọc
-  const handleDeleteReadAlerts = () => {
-    const readAlerts = alerts.filter(alert => alert.isRead);
-    readAlerts.forEach(alert => {
-      const notificationRef = ref(database, `notifications/${alert.id}`);
-      remove(notificationRef)
-        .then(() => {
-          console.log(`Thông báo ${alert.id} đã được xóa`);
-        })
-        .catch((error) => {
-          console.error(`Lỗi khi xóa thông báo ${alert.id}:`, error);
-        });
-    });
+  const handleDeleteAlert = (id) => runAction(
+    () => notificationService.remove(id),
+    (list) => list.filter((item) => item.id !== id),
+  );
 
-    // Cập nhật UI sau khi xóa thông báo đã đọc
-    setAlerts((prevAlerts) => prevAlerts.filter((alert) => !alert.isRead));
-  };
-
-  // Đánh dấu tất cả thông báo là đã đọc
-  const handleMarkAllAsRead = () => {
-    const updates = {};
-    alerts.forEach((alert) => {
-      if (!alert.isRead) {
-        updates[`notifications/${alert.id}/isRead`] = true;
-      }
-    });
-
-    const updatedAlerts = alerts.map((alert) => ({ ...alert, isRead: true }));
-    setAlerts(updatedAlerts);
-
-    update(ref(database), updates).catch((error) => {
-      console.error("Lỗi khi đánh dấu tất cả là đã đọc:", error);
-    });
-  };
+  const handleDeleteReadAlerts = () => runAction(
+    () => notificationService.removeRead(),
+    (list) => list.filter((item) => !item.isRead),
+  );
 
   // Cập nhật số lượng thông báo chưa đọc
   const unreadCount = alerts.filter((alert) => !alert.isRead).length;
@@ -149,7 +81,7 @@ const Alerts = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
             <FaPaw size={32} color="#ff6b81" />
             <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-              {`🔔 ${t('account.alerts.title')}`}
+              {t('account.alerts.title')}
             </Typography>
             <FaPaw size={32} color="#ff6b81" />
           </Box>
@@ -229,7 +161,7 @@ const Alerts = () => {
                     transition: 'all 0.3s ease',
                   }}
                 >
-                  {`🐾 ${t('account.alerts.markAllRead')}`}
+                  {t('account.alerts.markAllRead')}
                 </Button>
 
                 <List>
@@ -258,11 +190,12 @@ const Alerts = () => {
                     >
                       <Checkbox
                         checked={alert.isRead}
-                        onChange={() => handleMarkAsRead(alert.id, alert.isRead)}
+                        disabled={alert.isRead}
+                        onChange={() => handleMarkAsRead(alert.id)}
                         sx={{
                           marginRight: 2,
                           color: '#ff6b81',
-                          '&.Mui-checked': {
+                          '&.Mui-checked, &.Mui-disabled': {
                             color: '#ff6b81',
                           },
                         }}
@@ -276,7 +209,7 @@ const Alerts = () => {
                             </Typography>
                             <Typography variant="caption" sx={{ color: '#888', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                               <FaPaw size={12} color="#ff6b81" />
-                              {formatTimestamp(alert.timestamp)}
+                              {formatTimestamp(alert.createdAt)}
                             </Typography>
                           </>
                         }
@@ -325,7 +258,7 @@ const Alerts = () => {
                       transition: 'all 0.3s ease',
                     }}
                   >
-                    {`🗑️ ${t('account.alerts.deleteRead')}`}
+                    {t('account.alerts.deleteRead')}
                   </Button>
                 </Box>
               </>

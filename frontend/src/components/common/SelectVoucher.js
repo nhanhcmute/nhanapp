@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Select, MenuItem, FormControl, InputLabel } from '@mui/material';
 import { database, ref, get } from '../../firebaseConfig';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 const SelectVoucher = ({ onVoucherChange, calculateTotalAmount }) => {
   const { t } = useLanguage();
@@ -62,7 +63,7 @@ const SelectVoucher = ({ onVoucherChange, calculateTotalAmount }) => {
     } else {
       setDiscount(0); // Nếu voucher không hợp lệ, đặt discount = 0
       onVoucherChange(0, '');
-      alert(t('shop.voucher.invalid'));
+      toast.warning(t('shop.voucher.invalid'));
     }
   };
 
@@ -72,7 +73,7 @@ const SelectVoucher = ({ onVoucherChange, calculateTotalAmount }) => {
   <Select
     value={voucher}
     onChange={(e) => handleVoucherChange(e.target.value)}
-    label={t('shop.voucher.label')}
+    label={t('shop.voucher.choose')}
   >
     {vouchers.length > 0 ? (
       vouchers.map((voucherItem) => (

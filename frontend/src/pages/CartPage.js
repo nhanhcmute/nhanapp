@@ -8,6 +8,7 @@ import { useCart } from '../store/CartContext';
 import { useNavigate } from 'react-router-dom';
 import { FaPaw } from 'react-icons/fa';
 import { useLanguage } from '../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 // Import ảnh từ thư mục
 const importImages = () => {
@@ -81,12 +82,12 @@ const CartPage = () => {
     const isSelectedAnyProduct = Object.values(selectedItems).includes(true);
 
     if (cart.length === 0) {
-      alert(t('shop.cart.emptyAlert'));
+      toast.warning(t('shop.cart.emptyAlert'));
       return;
     }
 
     if (!isSelectedAnyProduct) {
-      alert(t('shop.cart.noneSelected'));
+      toast.warning(t('shop.cart.noneSelected'));
       return;
     }
 
@@ -135,7 +136,7 @@ const CartPage = () => {
             <FaPaw size={48} color="#ff6b81" />
           </Box>
           <Typography variant="h5" sx={{ color: '#ff6b81', fontWeight: 700, mb: 2 }}>
-            {`🛒 ${t('shop.cart.empty')}`}
+            {t('shop.cart.empty')}
           </Typography>
           <Typography variant="body1" sx={{ color: '#666', mb: 4 }}>
             {t('shop.cart.emptyHint')}
@@ -178,7 +179,7 @@ const CartPage = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
         <FaPaw size={32} color="#ff6b81" />
         <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-          {`🛒 ${t('shop.cart.title')}`}
+          {t('shop.cart.title')}
         </Typography>
         <FaPaw size={32} color="#ff6b81" />
       </Box>

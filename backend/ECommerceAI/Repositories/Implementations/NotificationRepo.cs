@@ -48,6 +48,16 @@ namespace ECommerceAI.Repositories.Implementations
             await _context.UpdateOneAsync(n => n.Id == id, update);
         }
 
+        public async Task DeleteAsync(string id)
+        {
+            await _context.DeleteOneAsync(n => n.Id == id);
+        }
+
+        public async Task DeleteReadAsync(string userId)
+        {
+            await _context.DeleteManyAsync(n => n.UserId == userId && n.IsRead);
+        }
+
         public async Task MarkAllAsReadAsync(string userId)
         {
             var update = Builders<notification_model>.Update

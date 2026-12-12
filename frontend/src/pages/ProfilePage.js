@@ -5,7 +5,6 @@ import Sidebar from '../components/layout/Sidebar';
 import MapComponent from '../components/common/MapComponent';
 import { FaPaw } from 'react-icons/fa';
 import EditIcon from '@mui/icons-material/Edit';
-import SaveIcon from '@mui/icons-material/Save';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const ProfilePage = () => {
@@ -25,8 +24,8 @@ const ProfilePage = () => {
     navigate('/personal'); // Điều hướng đến trang chỉnh sửa thông tin
   };
 
-  const latitude = userInfo?.latitude ? userInfo.latitude : 21.0285;
-  const longitude = userInfo?.longitude ? userInfo.longitude : 105.8542;
+  const latitude = userInfo?.latitude || 10.7769;
+  const longitude = userInfo?.longitude || 106.7009;
 
   if (!userInfo) {
     return (
@@ -116,7 +115,7 @@ const ProfilePage = () => {
                 textAlign: 'center',
               }}
             >
-              {`👤 ${t('account.profile.title')}`}
+              {t('account.profile.title')}
             </Typography>
             <FaPaw size={32} color="#ff6b81" />
           </Box>
@@ -172,12 +171,13 @@ const ProfilePage = () => {
               <Box mb={3}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                   <FaPaw size={16} color="#ff6b81" />
-                  <Typography variant="h6" sx={{ fontWeight: 700, color: '#ff6b81' }}>📍 {t('account.profile.location')}</Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: '#ff6b81' }}>{t('account.profile.location')}</Typography>
                 </Box>
                 <Box sx={{ borderRadius: '16px', overflow: 'hidden', border: '2px solid rgba(255, 107, 129, 0.2)' }}>
                   <MapComponent
                     latitude={latitude}
                     longitude={longitude}
+                    zoom={userInfo.zoom || 11}
                   />
                 </Box>
               </Box>
@@ -203,27 +203,6 @@ const ProfilePage = () => {
                   }}
                 >
                   {t('account.profile.edit')}
-                </Button>
-                <Button
-                  variant="contained"
-                  startIcon={<SaveIcon />}
-                  sx={{
-                    flex: 1,
-                    backgroundColor: '#ff6b81',
-                    color: 'white',
-                    borderRadius: '16px',
-                    py: 1.5,
-                    fontWeight: 600,
-                    boxShadow: '0 4px 12px rgba(255, 107, 129, 0.3)',
-                    '&:hover': {
-                      backgroundColor: '#ff4757',
-                      transform: 'translateY(-2px)',
-                      boxShadow: '0 6px 16px rgba(255, 107, 129, 0.4)',
-                    },
-                    transition: 'all 0.3s ease',
-                  }}
-                >
-                  {`🐾 ${t('account.profile.save')}`}
                 </Button>
               </Box>
             </CardContent>

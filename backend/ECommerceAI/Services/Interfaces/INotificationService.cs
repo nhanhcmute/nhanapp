@@ -9,5 +9,7 @@ namespace ECommerceAI.Services.Interfaces
         Task<long> GetUnreadCountAsync(string userId);
         Task MarkAsReadAsync(string id);
         Task MarkAllAsReadAsync(string userId);
+        Task DeleteAsync(string id);
+        Task DeleteReadAsync(string userId);
     }
 }

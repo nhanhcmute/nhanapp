@@ -5,7 +5,8 @@ namespace ECommerceAI.Models.Notification
 {
     public class notification_model
     {
-        [BsonId]
+        [BsonId]
+        [BsonRepresentation(BsonType.ObjectId)]
         public string Id { get; set; }
 
         [BsonElement("user_id")]

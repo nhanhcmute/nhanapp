@@ -535,7 +535,7 @@ function Header() {
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, p: 2 }}>
               <FaPaw size={18} color="#ff6b81" />
               <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-                🐾 {t('nav.menu')}
+                {t('nav.menu')}
               </Typography>
               <FaPaw size={18} color="#ff6b81" />
             </Box>

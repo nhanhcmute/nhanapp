@@ -52,6 +52,16 @@ namespace ECommerceAI.Services.Implementations
             await _notificationRepo.MarkAsReadAsync(id);
         }
 
+        public async Task DeleteAsync(string id)
+        {
+            await _notificationRepo.DeleteAsync(id);
+        }
+
+        public async Task DeleteReadAsync(string userId)
+        {
+            await _notificationRepo.DeleteReadAsync(userId);
+        }
+
         public async Task MarkAllAsReadAsync(string userId)
         {
             await _notificationRepo.MarkAllAsReadAsync(userId);

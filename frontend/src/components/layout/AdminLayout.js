@@ -77,7 +77,7 @@ const AdminLayout = () => {
                 textShadow: '0 2px 4px rgba(0,0,0,0.2)',
               }}
             >
-              {`🐾 ${storeName} ${t('admin.layout.admin')}`}
+              {`${storeName} ${t('admin.layout.admin')}`}
             </Typography>
             <FaPaw size={24} color="white" />
           </Box>
@@ -133,7 +133,7 @@ const AdminLayout = () => {
                 fontWeight: 700,
               }}
             >
-              {`🐾 ${t('admin.layout.menu')}`}
+              {t('admin.layout.menu')}
             </Typography>
             <FaPaw size={20} color="#ff6b81" />
           </Box>

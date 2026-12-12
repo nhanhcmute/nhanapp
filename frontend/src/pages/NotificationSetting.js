@@ -66,7 +66,7 @@ const NotificationSetting = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
           <FaPaw size={32} color="#ff6b81" />
           <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-            {`🔔 ${t('account.notif.title')}`}
+            {t('account.notif.title')}
           </Typography>
           <FaPaw size={32} color="#ff6b81" />
         </Box>

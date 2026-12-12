@@ -163,6 +163,7 @@ const LoginPage = () => {
       sx={{
         width: '100%',
         height: { xs: 'auto', md: '100vh' },
+        boxSizing: 'border-box',
         minHeight: '100vh',
         display: 'flex',
         flexDirection: { xs: 'column', md: 'row' },
@@ -175,24 +176,19 @@ const LoginPage = () => {
         left: 0,
         right: 0,
         bottom: 0,
-        overflow: { xs: 'auto', md: 'hidden' },
-        py: { xs: 4, md: 0 },
+        overflow: 'auto',
+        py: 4,
       }}
     >
       {/* Lời chào trang trí - chỉ hiện từ md trở lên để nhường chỗ cho form đăng nhập trên mobile/tablet */}
-      <Container
-        maxWidth="lg"
+      <Box
         sx={{
-          display: { xs: 'none', md: 'flex' },
-          justifyContent: 'center',
-          alignItems: 'center',
-          position: 'absolute',
-          top: 0,
-          left: '0',
-          height: '80vh',
-          paddingLeft: '10%',
-          zIndex: 1,
-          pointerEvents: 'none', // chữ chào trang trí - không được chặn click/nhập vào form đăng nhập phía dưới
+          display: { xs: 'none', md: 'block' },
+          flex: 1,
+          minWidth: 0, // cho phép chữ tự xuống dòng khi màn hình hẹp, không tràn sang form
+          my: 'auto',
+          pl: { md: 4, lg: 10 },
+          pb: { md: '15vh' },
         }}
       >
         <div>
@@ -200,7 +196,7 @@ const LoginPage = () => {
             variant="h3"
             sx={{
               fontFamily: "'Dancing Script', cursive",
-              fontSize: '40px',
+              fontSize: { md: '32px', lg: '40px' },
               fontWeight: 'bold',
               textShadow: '2px 2px 15px rgba(0, 0, 0, 0.7)',
               background: 'linear-gradient(45deg, #ff5f6d, #ffc3a0)',
@@ -218,7 +214,7 @@ const LoginPage = () => {
             variant="h3"
             sx={{
               fontFamily: "'Dancing Script', cursive",
-              fontSize: '40px',
+              fontSize: { md: '32px', lg: '40px' },
               fontWeight: 'bold',
               textShadow: '2px 2px 15px rgba(0, 0, 0, 0.7)',
               background: 'linear-gradient(45deg, #ff5f6d, #ffc3a0)',
@@ -233,20 +229,18 @@ const LoginPage = () => {
             {t('auth.welcome')}
           </Typography>
         </div>
-      </Container>
+      </Box>
       <Container
         maxWidth="xs"
         sx={{
           display: 'flex',
           justifyContent: 'center',
-          alignItems: 'center',
-          position: { xs: 'relative', md: 'absolute' },
-          right: { xs: 'auto', md: '40px' },
-          width: { xs: '100%', md: '50%' },
-          height: { xs: 'auto', md: '100vh' },
-          pl: { xs: 2, md: '10%' },
-          pr: { xs: 2, md: 2 },
-          zIndex: 0,
+          width: { xs: '100%', md: 420 },
+          flexShrink: 0,
+          my: 'auto', // canh giữa theo chiều dọc, màn hình thấp thì cuộn được thay vì bị cắt
+          mx: { md: 0 },
+          mr: { md: '40px' },
+          px: 2,
         }}
       >
         <Box

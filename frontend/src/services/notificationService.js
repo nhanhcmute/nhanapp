@@ -21,6 +21,10 @@ const notificationService = {
 
   // Đánh dấu đã đọc tất cả
   markAllAsRead: () => request("/mark-all-read", "POST"),
+
+  // Xóa 1 thông báo / xóa hết thông báo đã đọc
+  remove: (id) => request(`/${id}`, "DELETE"),
+  removeRead: () => request("/read", "DELETE"),
 };
 
 export default notificationService;

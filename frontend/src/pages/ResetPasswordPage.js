@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { apiFetch } from '../utils/auth';
+import { toast } from 'react-toastify';
 
 const ResetPasswordPage = () => {
   const { t } = useLanguage();
@@ -66,7 +67,7 @@ const ResetPasswordPage = () => {
       if (result.status === 200) {
         setSuccess(true);
         setTimeout(() => {
-          alert(t('auth.yourPasswordChanged'));
+          toast.success(t('auth.yourPasswordChanged'));
           navigate('/login');
         }, 2000);
       } else {

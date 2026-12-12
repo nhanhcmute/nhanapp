@@ -6,6 +6,7 @@ import { FaPaw } from 'react-icons/fa';
 import SearchIcon from '@mui/icons-material/Search';
 import { mapOrderStatus, toOrderStatusEnum, ADMIN_STATUS_OPTIONS } from '../../utils/orderStatus';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 // Import ảnh từ thư mục
 const importImages = () => {
@@ -167,7 +168,7 @@ function Orders() {
       }, 250);
     } catch (error) {
       console.error('Lỗi khi xuất hóa đơn:', error);
-      alert(t('admin.orders.invoiceFailed'));
+      toast.error(t('admin.orders.invoiceFailed'));
     }
   };
 
@@ -417,14 +418,14 @@ function Orders() {
           setOrders(updatedOrders);
           setFilteredOrders(updatedOrders);
 
-          alert(t('admin.orders.statusUpdated'));
+          toast.success(t('admin.orders.statusUpdated'));
           handleCloseDialog();
         } else {
-          alert(result.message || t('admin.orders.statusFailed'));
+          toast.error(result.message || t('admin.orders.statusFailed'));
         }
       } catch (error) {
         console.error('Lỗi khi cập nhật trạng thái:', error);
-        alert(t('admin.orders.statusFailed'));
+        toast.error(t('admin.orders.statusFailed'));
       }
     }
   };
@@ -489,7 +490,7 @@ function Orders() {
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 4 }}>
           <FaPaw size={32} color="#ff6b81" />
           <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700, textAlign: 'center', fontSize: { xs: '1.5rem', sm: '2.125rem' } }}>
-            {`📦 ${t('admin.orders.title')}`}
+            {t('admin.orders.title')}
           </Typography>
           <FaPaw size={32} color="#ff6b81" />
         </Box>
@@ -601,7 +602,7 @@ function Orders() {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                       <FaPaw size={16} color="#ff6b81" />
                       <Typography variant="h6" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-                        📦 {order.orderCode || order.id}
+                        {order.orderCode || order.id}
                       </Typography>
                     </Box>
 

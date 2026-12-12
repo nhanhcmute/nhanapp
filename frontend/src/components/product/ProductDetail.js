@@ -399,7 +399,7 @@ const ProductDetail = () => {
                   transition: 'all 0.3s ease',
                 }}
               >
-                {`🛒 ${t('shop.addToCartShort')}`}
+                {t('shop.addToCartShort')}
               </Button>
               <Button 
                 onClick={handleBuyNow} 
@@ -421,7 +421,7 @@ const ProductDetail = () => {
                   transition: 'all 0.3s ease',
                 }}
               >
-                {`⚡ ${t('shop.buyNow')}`}
+                {t('shop.buyNow')}
               </Button>
             </Box>
           </Box>

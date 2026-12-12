@@ -14,8 +14,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from 'react-toastify';
 import { database, ref, set, push, update, remove, get } from "../../firebaseConfig";
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -259,7 +258,6 @@ function Inventory() {
       </Dialog>
 
       {/* Toast thông báo */}
-      <ToastContainer position="bottom-right" autoClose={3000} />
     </Container>
   );
 }

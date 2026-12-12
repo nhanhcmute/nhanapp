@@ -2,8 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { useLanguage } from '../../i18n/LanguageContext';
 import 'leaflet/dist/leaflet.css'; // Import CSS của leaflet
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-const MapComponent = ({ latitude, longitude, addressLabel }) => {
+// Webpack đổi tên file ảnh nên Leaflet không tự tìm được icon ghim (hiện ảnh vỡ chữ "Mark")
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({ iconUrl: markerIcon, iconRetinaUrl: markerIcon2x, shadowUrl: markerShadow });
+
+const MapComponent = ({ latitude, longitude, addressLabel, zoom = 13 }) => {
   const { t } = useLanguage();
   const mapRef = useRef(null); // Sử dụng useRef để giữ tham chiếu tới bản đồ
   const markerRef = useRef(null); // Sử dụng useRef để giữ tham chiếu tới marker
@@ -19,7 +26,7 @@ const MapComponent = ({ latitude, longitude, addressLabel }) => {
     if (!mapRef.current) {
       mapRef.current = L.map(mapId, {
         center: [latitude, longitude],
-        zoom: 13,
+        zoom,
       });
 
       // Thêm lớp tile từ OpenStreetMap
@@ -41,7 +48,7 @@ const MapComponent = ({ latitude, longitude, addressLabel }) => {
       .openPopup();
 
     // Cập nhật view của map đến vị trí mới
-    mapRef.current.setView([latitude, longitude], 13);
+    mapRef.current.setView([latitude, longitude], zoom);
 
     // Cleanup function
     return () => {
@@ -50,7 +57,7 @@ const MapComponent = ({ latitude, longitude, addressLabel }) => {
         markerRef.current = null;
       }
     };
-  }, [latitude, longitude, addressLabel]); // Chạy lại khi latitude, longitude hoặc addressLabel thay đổi
+  }, [latitude, longitude, addressLabel, zoom]); // Chạy lại khi vị trí, nhãn hoặc mức zoom thay đổi
 
   // Cleanup khi component unmount
   useEffect(() => {

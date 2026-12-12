@@ -375,7 +375,7 @@ const ProductPage = () => {
                   transition: 'all 0.3s ease',
                 }}
               >
-                🛒 Thêm vào giỏ
+                Thêm vào giỏ
               </Button>
               <Button 
                 onClick={handleBuyNow} 
@@ -397,7 +397,7 @@ const ProductPage = () => {
                   transition: 'all 0.3s ease',
                 }}
               >
-                ⚡ Mua ngay
+                Mua ngay
               </Button>
             </Box>
           </Box>

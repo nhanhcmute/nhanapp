@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 const AUTO_LOGOUT_TIME = 10 * 60 * 10000; 
 
@@ -21,7 +22,7 @@ const AutoLogout = () => {
   const handleLogout = () => {
     localStorage.removeItem('user'); 
     localStorage.removeItem('lastActivity'); //
-    alert(t('auth.autoLogout'));
+    toast.warning(t('auth.autoLogout'));
     navigate('/login'); 
   };
 

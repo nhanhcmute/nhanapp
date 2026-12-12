@@ -27,6 +27,7 @@ import { FaPaw } from 'react-icons/fa';
 import { API_URL } from '../../config/api';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { apiFetch } from '../../utils/auth';
+import { toast } from 'react-toastify';
 
 const PET_TYPES = ["Mèo", "Chó", "Cả hai"];
 const CATEGORIES = ["Thức ăn", "Đồ chơi", "Phụ kiện", "Vệ sinh", "Y tế", "Khác"];
@@ -131,16 +132,16 @@ const Products = () => {
         if (result.status === 200) {
           await fetchProducts(); // Refresh list
           handleCancel();
-          alert(t('admin.products.added'));
+          toast.success(t('admin.products.added'));
         } else {
-          alert(result.message || t('admin.products.addFailedServer'));
+          toast.error(result.message || t('admin.products.addFailedServer'));
         }
       } catch (error) {
         console.error("Failed to add product:", error);
-        alert(t('admin.products.addFailed'));
+        toast.error(t('admin.products.addFailed'));
       }
     } else {
-      alert(t('admin.products.fillAll'));
+      toast.warning(t('admin.products.fillAll'));
     }
   };
 
@@ -162,13 +163,13 @@ const Products = () => {
       const result = await response.json();
       if (result.status === 200) {
         setProducts(products.filter((product) => product.id !== productId));
-        alert(t('admin.products.deleted'));
+        toast.success(t('admin.products.deleted'));
       } else {
-        alert(result.message || t('admin.products.deleteFailedServer'));
+        toast.error(result.message || t('admin.products.deleteFailedServer'));
       }
     } catch (error) {
       console.error("Failed to delete product:", error);
-      alert(t('admin.products.deleteFailed'));
+      toast.error(t('admin.products.deleteFailed'));
     }
   };
 
@@ -246,13 +247,13 @@ const Products = () => {
           setOpenDialog(false);
           setEditingProduct(null);
           setSelectedImage(null);
-          alert(t('admin.products.updated'));
+          toast.success(t('admin.products.updated'));
         } else {
-          alert(result.message || t('admin.products.updateFailedServer'));
+          toast.error(result.message || t('admin.products.updateFailedServer'));
         }
       } catch (error) {
         console.error("Failed to edit product:", error);
-        alert(t('admin.products.updateFailed'));
+        toast.error(t('admin.products.updateFailed'));
       }
     }
   };
@@ -323,7 +324,7 @@ const Products = () => {
             textAlign: 'center',
           }}
         >
-          {`🐾 ${t('admin.products.title')}`}
+          {t('admin.products.title')}
         </Typography>
         <FaPaw size={32} color="#ff6b81" />
       </Box>

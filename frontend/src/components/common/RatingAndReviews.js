@@ -6,6 +6,7 @@ import { FaPaw } from 'react-icons/fa';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import SendIcon from '@mui/icons-material/Send';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 const RatingAndReviews = ({ productId }) => {
   const { t } = useLanguage();
@@ -47,7 +48,7 @@ const RatingAndReviews = ({ productId }) => {
   // Cập nhật đánh giá vào Firebase
   const handleCommentSubmit = () => {
     if (rating === 0 || comment === '') {
-      alert(t('shop.reviews.needRatingAndComment'));
+      toast.warning(t('shop.reviews.needRatingAndComment'));
       return;
     }
 
@@ -100,7 +101,7 @@ const RatingAndReviews = ({ productId }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
           <FaPaw size={28} color="#ff6b81" />
           <Typography variant="h5" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-            {`⭐ ${t('shop.reviews.title')}`}
+            {t('shop.reviews.title')}
           </Typography>
           <FaPaw size={28} color="#ff6b81" />
         </Box>
@@ -317,7 +318,7 @@ const RatingAndReviews = ({ productId }) => {
               transition: 'all 0.3s ease',
             }}
           >
-            {`🐾 ${t('shop.reviews.submit')}`}
+            {t('shop.reviews.submit')}
           </Button>
         </Box>
       </Paper>

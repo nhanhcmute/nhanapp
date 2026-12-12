@@ -59,7 +59,7 @@ const AboutUs = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
                         <FaPaw size={40} color="white" />
                         <Typography variant="h3" sx={{ fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.3)' }}>
-                            {`🐾 ${t('content.about.welcome')}`}
+                            {t('content.about.welcome')}
                         </Typography>
                         <FaPaw size={40} color="white" />
                     </Box>
@@ -166,7 +166,7 @@ const AboutUs = () => {
                     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 5 }}>
                         <FaPaw size={28} color="#ff6b81" />
                         <Typography variant="h4" sx={{ fontWeight: 700, color: '#ff6b81', textAlign: 'center' }}>
-                            {`🎯 ${t('content.about.coreValues')}`}
+                            {t('content.about.coreValues')}
                         </Typography>
                         <FaPaw size={28} color="#ff6b81" />
                     </Box>
@@ -190,7 +190,7 @@ const AboutUs = () => {
                             >
                                 <Typography variant="h5" sx={{ fontWeight: 700, color: '#1976d2', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <FaPaw size={20} color="#1976d2" />
-                                    {`💙 ${t('content.about.mission')}`}
+                                    {t('content.about.mission')}
                                 </Typography>
                                 <Typography variant="body1" sx={{ color: '#555', lineHeight: 1.8 }}>
                                     {t('content.about.missionText')}
@@ -217,7 +217,7 @@ const AboutUs = () => {
                             >
                                 <Typography variant="h5" sx={{ fontWeight: 700, color: '#f57c00', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <FaPaw size={20} color="#f57c00" />
-                                    {`💛 ${t('content.about.vision')}`}
+                                    {t('content.about.vision')}
                                 </Typography>
                                 <Typography variant="body1" sx={{ color: '#555', lineHeight: 1.8 }}>
                                     {t('content.about.visionText')}
@@ -244,7 +244,7 @@ const AboutUs = () => {
                             >
                                 <Typography variant="h5" sx={{ fontWeight: 700, color: '#388e3c', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <FaPaw size={20} color="#388e3c" />
-                                    {`💚 ${t('content.about.values')}`}
+                                    {t('content.about.values')}
                                 </Typography>
                                 <Typography variant="body1" sx={{ color: '#555', lineHeight: 1.8 }}>
                                     {t('content.about.valuesText')}
@@ -261,7 +261,7 @@ const AboutUs = () => {
                     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 5 }}>
                         <FaPaw size={32} color="#ff6b81" />
                         <Typography variant="h4" sx={{ fontWeight: 700, color: '#ff6b81', textAlign: 'center' }}>
-                            {`🛠️ ${t('content.about.services')}`}
+                            {t('content.about.services')}
                         </Typography>
                         <FaPaw size={32} color="#ff6b81" />
                     </Box>
@@ -394,7 +394,7 @@ const AboutUs = () => {
                 <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 4 }}>
                     <FaPaw size={24} color="#ff6b81" />
                     <Typography variant="h5" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-                        {`📱 ${t('content.about.connect')}`}
+                        {t('content.about.connect')}
                     </Typography>
                     <FaPaw size={24} color="#ff6b81" />
                 </Box>

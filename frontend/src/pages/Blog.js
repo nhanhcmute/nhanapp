@@ -140,7 +140,7 @@ const Blog = () => {
                     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 4 }}>
                         <FaPaw size={32} color="#ff6b81" />
                         <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700, textAlign: 'center' }}>
-                            {`📝 ${t('content.blog.title')}`}
+                            {t('content.blog.title')}
                         </Typography>
                         <FaPaw size={32} color="#ff6b81" />
                     </Box>

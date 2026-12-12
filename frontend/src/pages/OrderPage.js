@@ -11,6 +11,7 @@ import { paymentService } from '../services/paymentService';
 import { getProductImageSrc } from '../utils/imageUtils';
 import { ORDER_STATUS_FILTERS } from '../utils/orderStatus';
 import { useLanguage } from '../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 // Import ảnh từ thư mục
 const importImages = () => {
@@ -45,7 +46,7 @@ const OrderPage = () => {
     setPayingOrderId(orderId);
     const error = await paymentService.redirectToMoMo(orderId);
     if (error) {
-      alert(error);
+      toast.error(error);
       setPayingOrderId(null);
     }
   };
@@ -152,7 +153,7 @@ const OrderPage = () => {
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 4 }}>
           <FaPaw size={32} color="#ff6b81" />
           <Typography variant="h4" sx={{ color: '#ff6b81', fontWeight: 700, textAlign: 'center' }}>
-            {`📦 ${t('checkout.orders.title')}`}
+            {t('checkout.orders.title')}
           </Typography>
           <FaPaw size={32} color="#ff6b81" />
         </Box>
@@ -255,7 +256,7 @@ const OrderPage = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
                     <FaPaw size={20} color="#ff6b81" />
                     <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 700 }}>
-                      {`📦 ${t('checkout.orders.code', { code: order.orderCode || order.id })}`}
+                      {t('checkout.orders.code', { code: order.orderCode || order.id })}
                     </Typography>
                   </Box>
                   <Typography variant="body1" sx={{ mb: 1, color: '#666', fontWeight: 600 }}>

@@ -118,7 +118,7 @@ const Bank = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <FaPaw size={32} color="#ff6b81" />
             <Typography variant="h4" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-              {`🏦 ${t('checkout.bank.title')}`}
+              {t('checkout.bank.title')}
             </Typography>
             <FaPaw size={32} color="#ff6b81" />
           </Box>
@@ -142,7 +142,7 @@ const Bank = () => {
               transition: 'all 0.3s ease',
             }}
           >
-            {`🐾 ${t('checkout.bank.add')}`}
+            {t('checkout.bank.add')}
           </Button>
         </Box>
 
@@ -189,7 +189,7 @@ const Bank = () => {
                 transition: 'all 0.3s ease',
               }}
             >
-              {`🐾 ${t('checkout.bank.add')}`}
+              {t('checkout.bank.add')}
             </Button>
           </Paper>
         ) : (
@@ -321,7 +321,7 @@ const Bank = () => {
             fontWeight: 700,
           }}>
             <FaPaw size={20} color="#ff6b81" />
-            {`🏦 ${t('checkout.bank.add')}`}
+            {t('checkout.bank.add')}
           </DialogTitle>
           <DialogContent>
             <FormControl fullWidth variant='outlined' sx={{ marginBottom: 3 }}>

@@ -148,7 +148,7 @@ const ProductList = ({ initialPetType = '', initialCategory = '' }) => {
           <FaPaw size={32} color="#ff6b81" />
         </Box>
         <Typography variant="h6" sx={{ color: '#ff6b81', fontWeight: 600 }}>
-          {`🐾 ${t('shop.loadingList')}`}
+          {t('shop.loadingList')}
         </Typography>
       </Box>
     );
@@ -183,7 +183,7 @@ const ProductList = ({ initialPetType = '', initialCategory = '' }) => {
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 4 }}>
         <FaPaw size={32} color="#ff6b81" />
         <Typography variant="h3" sx={{ color: '#ff6b81', fontWeight: 700, textAlign: 'center' }}>
-          {`🛍️ ${t('shop.listTitle')}`}
+          {t('shop.listTitle')}
         </Typography>
         <FaPaw size={32} color="#ff6b81" />
       </Box>

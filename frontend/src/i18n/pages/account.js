@@ -41,6 +41,7 @@ const account = {
     },
     alerts: {
       loadFailed: 'Không thể tải thông báo, vui lòng thử lại sau.',
+      actionFailed: 'Không cập nhật được thông báo, vui lòng thử lại.',
       invalidDate: 'Ngày không hợp lệ',
       title: 'Thông báo',
       unread: '{n} thông báo chưa đọc 🐾',
@@ -131,6 +132,7 @@ const account = {
     },
     alerts: {
       loadFailed: 'Could not load notifications, please try again later.',
+      actionFailed: 'Could not update the notification, please try again.',
       invalidDate: 'Invalid date',
       title: 'Notifications',
       unread: '{n} unread notifications 🐾',

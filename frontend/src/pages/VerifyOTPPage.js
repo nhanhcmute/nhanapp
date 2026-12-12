@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { apiFetch } from '../utils/auth';
+import { toast } from 'react-toastify';
 
 const VerifyOTPPage = () => {
   const { t } = useLanguage();
@@ -95,7 +96,7 @@ const VerifyOTPPage = () => {
 
       if (result.status === 200) {
         setError('');
-        alert(t('auth.otpResent'));
+        toast.success(t('auth.otpResent'));
       } else {
         setError(result.message);
       }

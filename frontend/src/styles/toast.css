@@ -1,0 +1,24 @@
+/* Toast theo tông hồng của cửa hàng */
+.Toastify__toast-container {
+  --toastify-color-success: #2eb872;
+  --toastify-color-warning: #ff9f43;
+  --toastify-color-error: #ff4757;
+  --toastify-color-info: #ff6b81;
+  --toastify-font-family: inherit;
+}
+
+.Toastify__toast-container--top-right {
+  top: 80px;
+}
+
+.Toastify__toast {
+  border-radius: 16px;
+  border: 2px solid rgba(255, 107, 129, 0.2);
+  box-shadow: 0 8px 24px rgba(255, 107, 129, 0.25);
+  color: #444;
+  font-weight: 600;
+}
+
+.Toastify__close-button {
+  color: #ff6b81;
+}

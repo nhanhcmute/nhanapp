@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
 import { cartService } from '../services/cartService';
+import { toast } from 'react-toastify';
 
 // Tạo context cho giỏ hàng
 const CartContext = createContext();
@@ -53,7 +54,7 @@ export const CartProvider = ({ children }) => {
   const addToCart = useCallback(async (product) => {
     try {
       if (!product || !product.id) {
-        alert('Thông tin sản phẩm không hợp lệ');
+        toast.warning('Thông tin sản phẩm không hợp lệ');
         return false;
       }
 
@@ -64,12 +65,12 @@ export const CartProvider = ({ children }) => {
       }
       const errorMsg = result.message || 'Lỗi khi thêm sản phẩm vào giỏ hàng';
       console.error('Add to cart error:', errorMsg, result);
-      alert(errorMsg);
+      toast.error(errorMsg);
       return false;
     } catch (error) {
       handleError(error, 'Lỗi khi thêm sản phẩm vào giỏ hàng');
       console.error('Add to cart exception:', error);
-      alert('Lỗi khi thêm sản phẩm vào giỏ hàng: ' + (error.message || 'Không thể kết nối đến server'));
+      toast.error('Lỗi khi thêm sản phẩm vào giỏ hàng: ' + (error.message || 'Không thể kết nối đến server'));
       return false;
     }
   }, [fetchCart, handleError]);

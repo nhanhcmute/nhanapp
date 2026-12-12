@@ -3,6 +3,9 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import theme from './styles/theme';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import './styles/toast.css';
 import './App.css';
 import './styles/global.scss';
 import Header from './components/layout/Header';
@@ -183,6 +186,10 @@ function App() {
                 element={<ProtectedRoute element={<OrderPage />} />} 
               />
               <Route 
+                path="/orders/:id" 
+                element={<ProtectedRoute element={<OrderPage />} />} 
+              />
+              <Route 
                 path="/address" 
                 element={<ProtectedRoute element={<AddressPage />} />} 
               />
@@ -332,6 +339,8 @@ function App() {
             </Route>
           </Routes>
         </CartProvider>
+          {/* Một khung thông báo dùng chung cho cả app; đặt dưới Header để không che menu */}
+          <ToastContainer position="top-right" autoClose={3000} newestOnTop pauseOnFocusLoss={false} />
       </Router>
     </GoogleOAuthProvider>
       </LanguageProvider>

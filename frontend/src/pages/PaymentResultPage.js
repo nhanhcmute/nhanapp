@@ -5,6 +5,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
 import { FaPaw } from 'react-icons/fa';
 import { paymentService } from '../services/paymentService';
+import { toast } from 'react-toastify';
 
 // Trang MoMo chuyển khách về sau khi thanh toán (redirectUrl).
 // Kết quả trên URL chỉ để tham khảo: gửi toàn bộ query cho backend kiểm tra chữ ký rồi mới hiển thị.
@@ -48,7 +49,7 @@ const PaymentResultPage = () => {
     setRetrying(true);
     const error = await paymentService.redirectToMoMo(result.orderId);
     if (error) {
-      alert(error);
+      toast.error(error);
       setRetrying(false);
     }
   };

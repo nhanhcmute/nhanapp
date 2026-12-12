@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Container, Typography, TextField, Button, Grid, Paper } from '@mui/material';
 import { FaPaw } from 'react-icons/fa';
 import { useLanguage } from '../i18n/LanguageContext';
+import { toast } from 'react-toastify';
 
 const Contact = () => {
   const { t } = useLanguage();
@@ -22,7 +23,7 @@ const Contact = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     // Handle form submission here
-    alert(t('content.contact.thanks'));
+    toast.success(t('content.contact.thanks'));
     setFormData({ name: '', email: '', phone: '', message: '' });
   };
 

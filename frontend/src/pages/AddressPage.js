@@ -288,7 +288,7 @@ const AddressPage = () => {
   // Thêm địa chỉ mới vào Firebase
   const handleAddAddress = async () => {
     if (!newAddress.fullName || !newAddress.phone || !newAddress.province || !newAddress.district || !newAddress.ward || !newAddress.addressType) {
-      alert(t('checkout.address.errors.fillAll'));
+      toast.warning(t('checkout.address.errors.fillAll'));
       return;
     }
 
@@ -303,14 +303,14 @@ const AddressPage = () => {
       setOpenDialog(false); // Đóng dialog sau khi thêm địa chỉ
     } catch (error) {
       console.error('Lỗi khi thêm địa chỉ:', error);
-      alert(t('checkout.address.errors.saveFailed'));
+      toast.error(t('checkout.address.errors.saveFailed'));
     }
   };
 
   // Cập nhật địa chỉ trong Firebase
   const handleEditAddress = async () => {
     if (!newAddress.fullName || !newAddress.phone || !newAddress.province || !newAddress.district || !newAddress.ward || !newAddress.addressType || !newAddress.street) {
-      alert(t('checkout.address.errors.fillAll'));
+      toast.warning(t('checkout.address.errors.fillAll'));
       return;
     }
 
@@ -327,7 +327,7 @@ const AddressPage = () => {
       setOpenDialog(false); // Đóng dialog
     } catch (error) {
       console.error('Lỗi khi cập nhật địa chỉ:', error);
-      alert(t('checkout.address.errors.updateFailed'));
+      toast.error(t('checkout.address.errors.updateFailed'));
     }
   };
 
@@ -346,7 +346,7 @@ const AddressPage = () => {
       setAddresses((prevAddresses) => prevAddresses.filter((address) => address.id !== addressId));
     } catch (error) {
       console.error("Lỗi khi xóa địa chỉ:", error);
-      alert(t('checkout.address.errors.deleteFailed'));
+      toast.error(t('checkout.address.errors.deleteFailed'));
     }
   };
 
@@ -364,7 +364,7 @@ const AddressPage = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <FaPaw size={32} color="#ff6b81" />
             <Typography variant="h4" sx={{ fontWeight: 700, color: '#ff6b81' }}>
-              {`📍 ${t('checkout.address.myAddresses')}`}
+              {t('checkout.address.myAddresses')}
             </Typography>
             <FaPaw size={32} color="#ff6b81" />
           </Box>
@@ -388,7 +388,7 @@ const AddressPage = () => {
               transition: 'all 0.3s ease',
             }}
           >
-            {`🐾 ${t('checkout.address.add')}`}
+            {t('checkout.address.add')}
           </Button>
         </Box>
         <Divider sx={{ marginBottom: 4, borderColor: 'rgba(255, 107, 129, 0.2)' }} />
@@ -432,7 +432,7 @@ const AddressPage = () => {
                 transition: 'all 0.3s ease',
               }}
             >
-              {`🐾 ${t('checkout.address.add')}`}
+              {t('checkout.address.add')}
             </Button>
           </Paper>
         ) : (
@@ -491,7 +491,7 @@ const AddressPage = () => {
                     <Box sx={{ marginTop: 3, marginBottom: 3 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                         <FaPaw size={16} color="#ff6b81" />
-                        <Typography variant="h6" sx={{ fontWeight: 700, color: '#ff6b81' }}>📍 {t('checkout.address.location')}</Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: '#ff6b81' }}>{t('checkout.address.location')}</Typography>
                       </Box>
                       <Box sx={{ borderRadius: '16px', overflow: 'hidden', border: '2px solid rgba(255, 107, 129, 0.2)' }}>
                         {addressCoordinates[address.id] ? (
@@ -643,7 +643,7 @@ const AddressPage = () => {
             fontWeight: 700,
           }}>
             <FaPaw size={20} color="#ff6b81" />
-            {newAddress.id ? `📝 ${t('checkout.address.editTitle')}` : `➕ ${t('checkout.address.addTitle')}`}
+            {newAddress.id ? t('checkout.address.editTitle') : t('checkout.address.addTitle')}
           </DialogTitle>
           <DialogContent>
             <TextField
@@ -703,6 +703,7 @@ const AddressPage = () => {
             <FormControl fullWidth variant='outlined' margin="normal">
               <InputLabel sx={{ '&.Mui-focused': { color: '#ff6b81' } }}>{t('checkout.address.province')}</InputLabel>
               <Select
+                label={t('checkout.address.province')}
                 value={newAddress.province}
                 onChange={(e) => {
                   const selectedProvince = provinces.find(
@@ -742,6 +743,7 @@ const AddressPage = () => {
             <FormControl fullWidth variant='outlined' margin="normal" disabled={!newAddress.province}>
               <InputLabel sx={{ '&.Mui-focused': { color: '#ff6b81' } }}>{t('checkout.address.district')}</InputLabel>
               <Select
+                label={t('checkout.address.district')}
                 value={newAddress.district}
                 onChange={(e) => {
                   const selectedDistrict = districts.find(
@@ -779,6 +781,7 @@ const AddressPage = () => {
             <FormControl fullWidth variant='outlined' margin="normal" disabled={!newAddress.district}>
               <InputLabel sx={{ '&.Mui-focused': { color: '#ff6b81' } }}>{t('checkout.address.ward')}</InputLabel>
               <Select
+                label={t('checkout.address.ward')}
                 value={newAddress.ward}
                 onChange={(e) => {
                   const selectedWard = wards.find((w) => w.code === e.target.value);
