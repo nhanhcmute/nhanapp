@@ -262,6 +262,32 @@ namespace ECommerceAI.Repositories.Implementations
             }
         }
 
+        public async Task BackfillLocalImagesAsync()
+        {
+            // Chỉ đổi ảnh còn trỏ về Open Pet Food Facts, để không ghi đè ảnh admin đã tự thay
+            var oldHost = new BsonRegularExpression("^https://images\\.openpetfoodfacts\\.org/");
+            var filter = Builders<product_model>.Filter.And(
+                Builders<product_model>.Filter.In(p => p.Sku, LocalProductImages.Skus),
+                Builders<product_model>.Filter.Regex(p => p.Image, oldHost)
+            );
+
+            var projection = Builders<product_model>.Projection
+                .Include(p => p.Id)
+                .Include(p => p.Sku);
+
+            var products = await _products.Find(filter).Project<product_model>(projection).ToListAsync();
+
+            foreach (var product in products)
+            {
+                var path = $"https://nhanpet.netlify.app/product-images/{product.Sku}.jpg";
+                // API danh sách trả về thumbnail_image nên phải đổi cả hai field
+                var update = Builders<product_model>.Update
+                    .Set(p => p.Image, path)
+                    .Set(p => p.ThumbnailImage, path);
+                await _products.UpdateOneAsync(MongoFilterHelpers.ById<product_model>(product.Id), update);
+            }
+        }
+
         public async Task<IEnumerable<product_model>> GetSortedAsync(string sortBy)
         {
             var query = _products.Find(_ => true).Project<product_model>(ListProjection);

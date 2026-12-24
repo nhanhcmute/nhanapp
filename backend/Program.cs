@@ -108,6 +108,7 @@ using (var scope = app.Services.CreateScope())
     var productRepo = scope.ServiceProvider.GetRequiredService<IProductRepo>();
     await productRepo.BackfillThumbnailsAsync();
     await productRepo.BackfillPetTypeAndCategoryAsync();
+    await productRepo.BackfillLocalImagesAsync();
 }
 
 // Nạp bác sĩ, cẩm nang và dữ liệu mẫu cho Thú y thông minh (chỉ thêm phần còn thiếu)

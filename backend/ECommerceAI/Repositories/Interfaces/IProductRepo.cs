@@ -27,6 +27,10 @@ namespace ECommerceAI.Repositories.Interfaces
         // tại (dựa vào mô tả đã sinh lúc import). Gọi 1 lần lúc khởi động app; idempotent -
         // chỉ nhắm các document chưa có field "category".
         Task BackfillPetTypeAndCategoryAsync();
+
+        // Đổi link ảnh Open Pet Food Facts (hay bị treo) sang bản lưu trong frontend.
+        // Gọi 1 lần lúc khởi động app; idempotent.
+        Task BackfillLocalImagesAsync();
     }
 }
 
