@@ -264,11 +264,15 @@ namespace ECommerceAI.Repositories.Implementations
 
         public async Task BackfillLocalImagesAsync()
         {
-            // Chỉ đổi ảnh còn trỏ về Open Pet Food Facts, để không ghi đè ảnh admin đã tự thay
+            // Chỉ đổi ảnh còn trỏ về Open Pet Food Facts hoặc đang trống, để không ghi đè ảnh admin đã tự thay
             var oldHost = new BsonRegularExpression("^https://images\\.openpetfoodfacts\\.org/");
             var filter = Builders<product_model>.Filter.And(
                 Builders<product_model>.Filter.In(p => p.Sku, LocalProductImages.Skus),
-                Builders<product_model>.Filter.Regex(p => p.Image, oldHost)
+                Builders<product_model>.Filter.Or(
+                    Builders<product_model>.Filter.Regex(p => p.Image, oldHost),
+                    // sản phẩm chưa từng có ảnh
+                    Builders<product_model>.Filter.In(p => p.Image, new[] { null, "" })
+                )
             );
 
             var projection = Builders<product_model>.Projection
