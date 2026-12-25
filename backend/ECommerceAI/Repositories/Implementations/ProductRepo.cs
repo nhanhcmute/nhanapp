@@ -64,6 +64,21 @@ namespace ECommerceAI.Repositories.Implementations
             return await _products.Find(filter).FirstOrDefaultAsync();
         }
 
+        public async Task<List<product_model>> GetListByIdsAsync(IEnumerable<string> ids)
+        {
+            var list = ids.Distinct().ToList();
+            if (list.Count == 0) return new List<product_model>();
+            var values = new List<BsonValue>();
+            foreach (var id in list)
+            {
+                values.Add(id);
+                if (ObjectId.TryParse(id, out var oid)) values.Add(oid);
+            }
+            var found = await _products.Find(Builders<product_model>.Filter.In("_id", values))
+                .Project<product_model>(ListProjection).ToListAsync();
+            return ApplyThumbnailForList(found).ToList();
+        }
+
         public async Task<Dictionary<string, product_model>> GetByIdsAsync(IEnumerable<string> ids)
         {
             var result = new Dictionary<string, product_model>();

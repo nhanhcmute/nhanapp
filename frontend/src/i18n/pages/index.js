@@ -5,6 +5,7 @@ import checkout from './checkout';
 import account from './account';
 import content from './content';
 import admin from './admin';
+import engage from './engage';
 
 const pageNamespaces = {
   auth,
@@ -13,6 +14,7 @@ const pageNamespaces = {
   account,
   content,
   admin,
+  engage,
 };
 
 export default pageNamespaces;

@@ -53,13 +53,16 @@ export const PetFormDialog = ({ open, onClose, onSave, pet }) => {
     e.preventDefault();
     if (!form.name.trim() || saving) return;
     setSaving(true);
-    await onSave({
-      ...form,
-      name: form.name.trim(),
-      breed: form.breed.trim(),
-      weight: parseFloat(form.weight) || 0,
-    });
-    setSaving(false);
+    try {
+      await onSave({
+        ...form,
+        name: form.name.trim(),
+        breed: form.breed.trim(),
+        weight: parseFloat(form.weight) || 0,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -106,8 +109,11 @@ export const HealthNoteDialog = ({ open, onClose, onSave, pets, defaultPetId }) 
     e.preventDefault();
     if (!form.petId || !form.date || !form.detail.trim() || saving) return;
     setSaving(true);
-    await onSave({ ...form, detail: form.detail.trim() });
-    setSaving(false);
+    try {
+      await onSave({ ...form, detail: form.detail.trim() });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -145,8 +151,11 @@ export const CareItemDialog = ({ open, onClose, onSave, pets, defaultPetId }) =>
     e.preventDefault();
     if (!form.petId || !form.name.trim() || !form.date || saving) return;
     setSaving(true);
-    await onSave({ ...form, name: form.name.trim(), nextDate: done ? form.nextDate : '' });
-    setSaving(false);
+    try {
+      await onSave({ ...form, name: form.name.trim(), nextDate: done ? form.nextDate : '' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

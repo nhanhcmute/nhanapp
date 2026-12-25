@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- Dữ liệu ban đầu của module Thú y thông minh (xem PetCareSeedService) -->
     <EmbeddedResource Include="ECommerceAI\SeedData\*.json" LogicalName="SeedData.%(Filename)%(Extension)" />
+    <!-- Ảnh thú cưng (Wikimedia Commons, kèm giấy phép trong credits.json) cho dữ liệu mẫu của Cộng đồng -->
+    <EmbeddedResource Include="ECommerceAI\SeedData\blog\*" LogicalName="SeedData.blog.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

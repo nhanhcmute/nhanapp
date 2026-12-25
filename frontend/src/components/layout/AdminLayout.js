@@ -17,10 +17,10 @@ const menuItems = [
   { key: "reports", path: "/admin/reports" },
   { key: "inventory", path: "/admin/inventory" },
   { key: "promotions", path: "/admin/promotions" },
+  { key: "care", path: "/admin/care" },
+  { key: "blogMod", path: "/admin/blog" },
   { key: "reviews", path: "/admin/reviews" },
   { key: "notifications", path: "/admin/notifications" },
-  { key: "shipping", path: "/admin/shipping" },
-  { key: "payments", path: "/admin/payments" },
   { key: "users", path: "/admin/usermanagement" },
   { key: "settings", path: "/admin/settings" },
 ];

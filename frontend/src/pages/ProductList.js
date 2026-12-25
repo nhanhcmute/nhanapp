@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CircularProgress, Box, Grid, Card, CardContent, Typography, Button, CardMedia, Pagination, Alert, ToggleButton, ToggleButtonGroup, Select, MenuItem, FormControl, InputLabel } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { FaPaw } from 'react-icons/fa';
@@ -6,6 +6,8 @@ import { getProductImageSrc } from '../utils/imageUtils';
 import { API_URL } from '../config/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { apiFetch } from '../utils/auth';
+import { recommendationApi } from '../services/engageService';
+import { getPetTypeHint } from '../utils/petPreference';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 'all'];
 const ALL_PAGE_SIZE = 100000; // đủ lớn để chắc chắn lấy hết sản phẩm khi chọn "All"
@@ -68,6 +70,23 @@ const ProductList = ({ initialPetType = '', initialCategory = '' }) => {
   const [petTypeFilter, setPetTypeFilter] = useState(initialPetType);
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
 
+  // Cá nhân hóa: khách nuôi/đã mua đồ cho chó thì mặc định hiện đồ cho chó thay vì cả shop (vẫn bấm "Tất cả" được)
+  const [personalType, setPersonalType] = useState('');
+  const userChoseFilter = useRef(false);
+  useEffect(() => {
+    if (initialPetType) return undefined;
+    let cancelled = false;
+    recommendationApi
+      .get(1, getPetTypeHint())
+      .then((d) => {
+        if (cancelled || userChoseFilter.current || !d?.personalized || !d.petType) return;
+        setPetTypeFilter(d.petType);
+        setPersonalType(d.petType);
+      })
+      .catch(() => {}); // không cá nhân hóa được thì giữ nguyên danh sách đầy đủ
+    return () => { cancelled = true; };
+  }, [initialPetType]);
+
   // Fetch products từ API theo trang (tránh tải toàn bộ sản phẩm kèm ảnh gốc
   // base64 cùng lúc - rất nặng, chỉ lấy đúng số sản phẩm của trang hiện tại)
   useEffect(() => {
@@ -118,6 +137,7 @@ const ProductList = ({ initialPetType = '', initialCategory = '' }) => {
 
   const handlePetTypeFilterChange = (event, value) => {
     if (value === null) return; // bỏ qua khi bấm lại nút đang chọn
+    userChoseFilter.current = true;
     setPetTypeFilter(value);
     setPage(1);
   };
@@ -196,6 +216,20 @@ const ProductList = ({ initialPetType = '', initialCategory = '' }) => {
         <FaPaw size={16} color="#ffd93d" />
         <FaPaw size={16} color="#ff6b81" />
       </Box>
+
+      {personalType && petTypeFilter === personalType && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2, borderRadius: '12px' }}
+          action={(
+            <Button color="inherit" size="small" onClick={() => { userChoseFilter.current = true; setPetTypeFilter(''); setPage(1); }}>
+              {t('shop.all')}
+            </Button>
+          )}
+        >
+          {personalType === 'Chó' ? t('engage.forYou.forDog') : t('engage.forYou.forCat')}
+        </Alert>
+      )}
 
       {/* Bộ lọc theo loài & loại sản phẩm */}
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, mb: 4 }}>

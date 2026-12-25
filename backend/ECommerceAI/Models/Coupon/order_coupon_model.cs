@@ -31,6 +31,11 @@ namespace ECommerceAI.Models.Coupon
 
 
 
+        // Ai đã dùng, để giới hạn số lần dùng mỗi khách
+        [BsonElement("customer_id")]
+        [BsonIgnoreIfNull]
+        public string? CustomerId { get; set; }
+
         [BsonElement("discount_amount")]
 
         public decimal DiscountAmount { get; set; }

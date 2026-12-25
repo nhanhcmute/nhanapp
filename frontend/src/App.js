@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider, CssBaseline } from '@mui/material';
+import ConfirmHost from './components/common/ConfirmHost';
 import theme from './styles/theme';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -31,11 +32,14 @@ import Alerts from './pages/Alerts';
 import NotificationSetting from './pages/NotificationSetting';
 import AboutUs from './pages/AboutUs';
 import Contact from './pages/Contact';
-import Blog from './pages/Blog';
+import BlogPage from './pages/BlogPage';
+import EventsPage from './pages/EventsPage';
+import EventDetailPage from './pages/EventDetailPage';
+import VouchersPage from './pages/VouchersPage';
+import RewardsPage from './pages/RewardsPage';
+import WishlistPage from './pages/WishlistPage';
 import Privacy from './pages/Privacy';
 import ChangePassword from './pages/ChangePassword';
-import Voucher from './pages/Voucher';
-import GetVoucher from './pages/GetVoucher';
 import ProductDetail from './components/product/ProductDetail';
 import ProductsGrid from './components/product/ProductsGrid';
 import Cats from './pages/Cats';
@@ -62,15 +66,15 @@ import AdminPage from './pages/admin/AdminPage';
 import Products from './pages/admin/ManageProductsPage';
 import Orders from './pages/admin/ManageOrdersPage';
 import CustomerManagement from './pages/admin/ManageUsersPage';
-import Promotions from './pages/admin/Promotions';
+import EventsAdminPage from './pages/admin/EventsAdminPage';
+import CareFollowupsPage from './pages/admin/CareFollowupsPage';
+import BlogModerationPage from './pages/admin/BlogModerationPage';
 import Inventory from './pages/admin/Inventory';
 import Reports from './pages/admin/ReportsPage';
 import UserManagementPage from './pages/admin/UserManagementPage';
 import AdminNotificationsPage from './pages/admin/NotificationsPage';
 import SettingsPage from './pages/admin/SettingsPage';
 import Reviews from './pages/admin/Reviews';
-import Payments from './pages/admin/Payments';
-import Shipping from './pages/admin/Shipping';
 
 // Layouts
 import LayoutPage from './components/layout/LayoutPage';
@@ -117,6 +121,7 @@ function App() {
       <CssBaseline />
       <LanguageProvider>
       <GoogleOAuthProvider clientId={clientId}>
+        <ConfirmHost />
         <Router>
           <AutoLogout />
           <CartProvider>
@@ -141,7 +146,9 @@ function App() {
               <Route path="/others" element={<ProductList initialCategory="Khác" />} />
               <Route path="/otherpets" element={<ProductList />} />
               <Route path="/contact" element={<Contact />} />
-              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/events" element={<EventsPage />} />
+              <Route path="/events/:id" element={<EventDetailPage />} />
               <Route path="/privacy" element={<Privacy />} />
               {/* MoMo chuyển khách về đây sau khi thanh toán; backend kiểm tra chữ ký nên không cần đăng nhập */}
               <Route path="/payment/result" element={<PaymentResultPage />} />
@@ -211,12 +218,14 @@ function App() {
               />
               <Route 
                 path="/voucher" 
-                element={<ProtectedRoute element={<Voucher />} />} 
+                element={<ProtectedRoute element={<VouchersPage />} />} 
               />
               <Route 
                 path="/getvoucher" 
-                element={<ProtectedRoute element={<GetVoucher />} />} 
+                element={<ProtectedRoute element={<VouchersPage />} />} 
               />
+              <Route path="/rewards" element={<ProtectedRoute element={<RewardsPage />} />} />
+              <Route path="/wishlist" element={<ProtectedRoute element={<WishlistPage />} />} />
               
               <Route path="*" element={<ErrorPage />} />
             </Route>
@@ -276,10 +285,12 @@ function App() {
                 path="/admin/promotions"
                 element={
                   <AdminRoute
-                    element={<Promotions />}
+                    element={<EventsAdminPage />}
                   />
                 }
               />
+              <Route path="/admin/care" element={<AdminRoute element={<CareFollowupsPage />} />} />
+              <Route path="/admin/blog" element={<AdminRoute element={<BlogModerationPage />} />} />
               <Route
                 path="/admin/reports"
                 element={
@@ -317,22 +328,6 @@ function App() {
                 element={
                   <AdminRoute
                     element={<Reviews />}
-                  />
-                }
-              />
-              <Route
-                path="/admin/payments"
-                element={
-                  <AdminRoute
-                    element={<Payments />}
-                  />
-                }
-              />
-              <Route
-                path="/admin/shipping"
-                element={
-                  <AdminRoute
-                    element={<Shipping />}
                   />
                 }
               />

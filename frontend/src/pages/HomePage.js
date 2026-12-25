@@ -1,3 +1,4 @@
+import ForYouSection from "../components/engage/ForYouSection";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Box, Button, CircularProgress, Snackbar, Alert, Typography } from "@mui/material";
@@ -274,8 +275,15 @@ const Homepage = () => {
 
       {/* Gợi ý hôm nay */}
       <Box sx={{ mt: 5 }}>
-        <SectionHeader title={t("home.todayPicks")} viewAllLabel={t("home.viewAll")} />
-        {productGrid(picks, true)}
+        <ForYouSection
+          onAdded={onAdded}
+          fallback={(
+            <>
+              <SectionHeader title={t("home.todayPicks")} viewAllLabel={t("home.viewAll")} />
+              {productGrid(picks, true)}
+            </>
+          )}
+        />
       </Box>
 
       <Snackbar open={Boolean(toast)} autoHideDuration={2500} onClose={() => setToast(null)} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>

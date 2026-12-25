@@ -12,5 +12,6 @@ namespace ECommerceAI.Repositories.Interfaces
         Task DeleteAsync(string id);
         Task DeleteReadAsync(string userId);
         Task<notification_model> GetByIdAsync(string id);
+        Task CreateManyAsync(IEnumerable<notification_model> notifications);
     }
 }

@@ -92,7 +92,9 @@ namespace ECommerceAI.Controllers
                 if (!string.IsNullOrEmpty(request.CouponCode))
                 {
                     var coupon = await _couponRepo.GetByCodeAsync(request.CouponCode);
-                    discountAmount = OrderController.CalculateCouponDiscount(coupon, subtotal) ?? 0;
+                    discountAmount = coupon != null && await _couponRepo.CanUserUseAsync(coupon, customerId)
+                        ? OrderController.CalculateCouponDiscount(coupon, subtotal) ?? 0
+                        : 0;
                 }
 
                 var totalAmount = Math.Max(0, subtotal + shippingFee - discountAmount);

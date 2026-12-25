@@ -69,7 +69,6 @@ const CheckoutPage = () => {
     const [submitting, setSubmitting] = useState(false);
     const [selectedItems, setSelectedItems] = useState({});
     const [voucher, setVoucher] = useState('');  
-    const [vouchers, setVouchers] = useState([]);  
     const [discount, setDiscount] = useState(0);
     const [shippingFee, setShippingFee] = useState(20000); 
     const [paymentMethod, setPaymentMethod] = useState('cash'); 
@@ -98,15 +97,6 @@ const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        const fetchData = async () => {
-            const voucherList = await fetchVouchersFromDatabase();
-            setVouchers(voucherList);
-        };
-        fetchData();
-    }, []);
-
-
     // Tính tổng số tiền (không bao gồm giảm giá)
     const calculateTotalAmount = () => {
         return cart.reduce((total, product) => {
@@ -115,47 +105,6 @@ const CheckoutPage = () => {
             }
             return total;
         }, 0);
-    };
-
-    // Lọc và áp dụng voucher hợp lệ
-    const applyVoucherDiscount = (voucher) => {
-        const totalAmount = calculateTotalAmount(); // Tổng số tiền giỏ hàng trước giảm giá
-        let discountAmount = 0;
-
-        // Kiểm tra điều kiện sử dụng voucher
-        const isValidDate = new Date(voucher.expirationDate) >= new Date(); // Kiểm tra ngày hết hạn
-        const isValidAmount = totalAmount >= parseInt(voucher.minOrderAmount); // Kiểm tra điều kiện minOrderAmount
-        const isNotUsedUp = voucher.usedCount < voucher.quantity; // Kiểm tra số lần sử dụng chưa hết
-
-        if (isValidDate && isValidAmount && isNotUsedUp) {
-            if (voucher.discountType === 'percentage') {
-                // Nếu discountType là "percentage", tính discount theo phần trăm
-                discountAmount = (totalAmount * parseFloat(voucher.discountValue)) / 100;
-            } else if (voucher.discountType === 'amount') {
-                // Nếu discountType là "amount", discount là một giá trị cố định
-                discountAmount = parseFloat(voucher.discountValue);
-            }
-
-            // Nếu discount lớn hơn tổng số tiền giỏ hàng, đặt discount bằng totalAmount
-            if (discountAmount > totalAmount) {
-                discountAmount = totalAmount;
-            }
-
-            setDiscount(discountAmount); // Cập nhật discount
-        } else {
-            // Nếu không hợp lệ, đặt discount = 0
-            setDiscount(0);
-        }
-    };
-
-    // Khi voucher thay đổi
-    const handleVoucherChange = (voucherCode) => {
-        const voucher = vouchers.find((voucher) => voucher.code === voucherCode);
-        if (voucher) {
-            applyVoucherDiscount(voucher); // Áp dụng giảm giá nếu voucher hợp lệ
-        } else {
-            setDiscount(0); // Nếu không tìm thấy voucher, đặt discount về 0
-        }
     };
 
     // Tính phí vận chuyển khi có thay đổi về phương thức vận chuyển hoặc địa chỉ
@@ -215,23 +164,6 @@ const CheckoutPage = () => {
         const totalAmount = calculateTotalAmount() + shippingFee - discount;
         setFinalAmount(totalAmount < 0 ? 0 : totalAmount); // Đảm bảo finalAmount không âm
     }, [cart, discount, shippingFee, selectedItems]);
-
-    // Lấy dữ liệu voucher từ Firebase
-    const fetchVouchersFromDatabase = async () => {
-        try {
-            const promotionsRef = ref(database, 'promotions');
-            const snapshot = await get(promotionsRef);
-            if (snapshot.exists()) {
-                return Object.values(snapshot.val());
-            }
-            return [];
-        } catch (error) {
-            console.error('Error fetching vouchers: ', error);
-            return [];
-        }
-    };
-
-
 
     // Lấy danh sách tỉnh/thành phố
     useEffect(() => {

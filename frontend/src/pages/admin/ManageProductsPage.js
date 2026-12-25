@@ -28,6 +28,7 @@ import { API_URL } from '../../config/api';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { apiFetch } from '../../utils/auth';
 import { toast } from 'react-toastify';
+import { confirmDialog } from '../../utils/confirm';
 
 const PET_TYPES = ["Mèo", "Chó", "Cả hai"];
 const CATEGORIES = ["Thức ăn", "Đồ chơi", "Phụ kiện", "Vệ sinh", "Y tế", "Khác"];
@@ -147,7 +148,7 @@ const Products = () => {
 
   // Xóa sản phẩm
   const handleDeleteProduct = async (productId) => {
-    if (!window.confirm(t('admin.products.confirmDelete'))) {
+    if (!await confirmDialog(t('admin.products.confirmDelete'))) {
       return;
     }
 

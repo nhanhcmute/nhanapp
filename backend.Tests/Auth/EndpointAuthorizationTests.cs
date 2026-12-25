@@ -30,7 +30,7 @@ namespace backend.Tests.Auth
 
             Add("AdminOrderController", Admin, "GetOrders", "GetOrderDetail", "UpdateOrder", "ConfirmOrder", "ShipOrder", "CompleteOrder", "CancelOrder", "RefundOrder");
             Add("ShipperController", Shipper, "GetAvailableOrders", "AcceptOrder", "GetMyOrders", "CompleteOrder", "CancelOrder", "FailOrder", "GetHistory");
-            Add("NotificationController", LoggedIn, "GetNotifications", "GetUnreadCount", "MarkAsRead", "MarkAllAsRead");
+            Add("NotificationController", LoggedIn, "GetNotifications", "GetUnreadCount", "MarkAsRead", "MarkAllAsRead", "Delete", "DeleteRead");
             // Giỏ hàng / đặt hàng cho cả khách vãng lai; quyền trên từng đơn được kiểm tra trong action
             Add("CartController", Public, "GetCart", "AddCartItem", "UpdateCartItem", "DeleteCartItem", "ClearCart");
             Add("CheckoutController", Public, "Preview");
@@ -53,7 +53,22 @@ namespace backend.Tests.Auth
             Add("user_controller", Public, "login", "signup", "forgot_password", "reset_password", "check_username", "check_email", "send_otp", "verify_otp");
             Add("user_controller", LoggedIn, "getUserLogin", "change_password");
             Add("user_controller", Admin, "count_customers");
-            Add("vet_ai_controller", Public, "chat");
+            Add("vet_ai_controller", Public, "chat", "feedback");
+            Add("AdminUsersController", Admin, "Customers", "List", "SetRole", "Delete");
+            Add("AdminNotificationsController", Admin, "AudienceCount", "History", "Send");
+            // Sự kiện, voucher, chăm sóc định kỳ, gợi ý, yêu thích, điểm thưởng, blog
+            Add("EventsController", Public, "List", "Get");
+            Add("AdminEventsController", Admin, "List", "Create", "Update", "Publish", "Unpublish", "Delete", "Coupons", "SetCouponStatus");
+            Add("CouponsController", Public, "Available");
+            Add("CouponsController", LoggedIn, "Mine", "Claim");
+            Add("CareFollowupController", Admin, "List", "Stats", "Customers", "Create", "Update", "Remind", "Complete", "Skip", "Delete");
+            Add("MyCareFollowupController", LoggedIn, "Mine");
+            Add("RecommendationController", Public, "Get");
+            Add("WishlistController", LoggedIn, "List", "Ids", "Add", "Remove");
+            Add("LoyaltyController", LoggedIn, "Get", "Redeem");
+            Add("BlogController", Public, "Posts", "Comments", "PetOfWeek", "Image");
+            Add("BlogController", LoggedIn, "CreatePost", "DeletePost", "Like", "Report", "AddComment", "DeleteComment");
+            Add("BlogController", Admin, "AdminPosts", "SetVisibility");
             return map;
         }
 

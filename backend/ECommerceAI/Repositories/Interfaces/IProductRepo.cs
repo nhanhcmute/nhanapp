@@ -8,6 +8,8 @@ namespace ECommerceAI.Repositories.Interfaces
         Task<IEnumerable<product_model>> GetAllAsync();
         Task<product_model?> GetByIdAsync(string id);
         Task<Dictionary<string, product_model>> GetByIdsAsync(IEnumerable<string> ids); // Batch load để tối ưu
+        // Như GetByIdsAsync nhưng bỏ ảnh gốc, dùng thumbnail: cho các danh sách (yêu thích, gợi ý)
+        Task<List<product_model>> GetListByIdsAsync(IEnumerable<string> ids);
         Task<PaginationResponse<product_model>> GetPagedAsync(int page, int pageSize, string? petType = null, string? category = null);
         Task<IEnumerable<product_model>> SearchAsync(string searchTerm);
         Task<PaginationResponse<product_model>> SearchPagedAsync(string searchTerm, int page, int pageSize);

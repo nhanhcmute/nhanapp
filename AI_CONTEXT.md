@@ -252,3 +252,23 @@ Khi sửa các trang ở cột phải, ưu tiên chuyển sang API backend tươ
 - Giỏ hàng của khách vãng lai (sessionId) chưa được gộp vào giỏ của tài khoản khi đăng nhập.
 - Giá sản phẩm còn 2 trường (`base_price` decimal, `price` string). Code mới nên dùng `base_price`.
 - Tài liệu phụ trong repo: `BUILD_FULL_ECOMMERCE_AI_PROJECT.md`, `backend/API_NAMING_CONVENTION.md`, `backend/USER_API_DOCUMENTATION.md`, `backend/TESTING_GUIDE.md`, `backend/ECommerceAI_Postman_Collection.json`.
+
+## Cập nhật: JWT và các module tương tác khách hàng
+
+> Hai dòng "Không có JWT" ở trên đã cũ: backend hiện dùng JWT (`Services/Auth/JwtAuth.cs`, `User.UserId()` / `User.IsAdmin()`). Mọi action mới phải khai báo trong `backend.Tests/Auth/EndpointAuthorizationTests.cs`.
+
+**Gửi email:** `EmailService` ưu tiên Brevo (`Brevo:ApiKey`) → Mailjet (`Mailjet:ApiKey` + `Mailjet:SecretKey`) → SMTP. Render chặn cổng SMTP nên production dùng Mailjet (HTTPS). Gửi lỗi thì `send_otp` trả 502.
+
+**Collections mới (Mongo):** `events`, `user_coupons`, `care_followups`, `blog_posts`, `blog_comments`, `blog_likes`, `blog_images`, `wishlist`, `loyalty_accounts`, `loyalty_txns`, `pet_birthday_logs`, `vetai_feedback`. Index tạo ở `EngagementIndexes.EnsureAsync` khi khởi động.
+
+| Module | Endpoint chính | Ghi chú |
+|---|---|---|
+| Sự kiện + voucher | `/api/events`, `/api/admin/events` (publish gửi thông báo cho đúng nhóm ALL/DOG/CAT, link `/events/{id}`), `/api/coupons/{available,mine,claim}`, `/api/admin/coupons` | Voucher chuyển hết sang Mongo. Server tự tính giảm giá (`CanUserUseAsync`: coupon cá nhân + giới hạn mỗi người). |
+| Chăm sóc định kỳ | `/api/admin/care-followups` (admin tạo lịch 3/6/12 tháng cho khách đã mua), `/api/care-followups/mine` | `EngagementWorker` nhắc trước 7 ngày (thông báo + email). |
+| Cá nhân hoá | `/api/recommendations` | Điểm chó/mèo từ hồ sơ thú cưng, đơn hàng, yêu thích. Frontend: `ForYouSection`, `ProductList` mặc định lọc theo loài. |
+| Blog cộng đồng | `/api/blog/*` | Ảnh nén (SkiaSharp, 1080px) lưu trong Mongo, phục vụ ở `/api/blog/images/{id}`. Admin kiểm duyệt ở `/admin/blog`. |
+| Yêu thích | `/api/wishlist` | Worker báo khi giảm giá / sắp hết hàng. |
+| Điểm thưởng | `/api/loyalty`, `/api/loyalty/redeem` | Hạng Đồng/Bạc/Vàng/Kim cương (`LoyaltyRules`); cộng điểm khi đơn COMPLETED, đăng bài, được like. |
+| Sinh nhật thú cưng | (worker) | Tặng voucher `BDAY-xxxxxx` cho khách có thú cưng sinh nhật hôm nay. |
+
+**Thú y AI (`GroqVetAiService`):** mô hình phải trả JSON (`urgency`, `confidence`, `summary`, `possible_causes`, `home_care`, `watch_for`, `questions`). Server áp luật an toàn trong `BuildResponse`: chỉ **nâng** mức khẩn (triệu chứng kéo dài, thú cưng < 6 tháng, nhiều triệu chứng), hạ `confidence` khi thiếu dữ kiện, và không bao giờ bịa mức khẩn nếu mô hình không trả JSON. Dấu hiệu cấp cứu vẫn được chặn bằng regex trước khi gọi AI. Người dùng đánh giá đúng/sai qua `POST /vetai.ctr/feedback`.

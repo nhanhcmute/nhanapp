@@ -1,282 +1,255 @@
-import React, { useEffect, useState } from "react";
-import { database } from "../../firebaseConfig";
-import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs } from "firebase/firestore";  
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Box,
-  Button,
-  Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Modal,
-  TextField,
-  MenuItem,
-  Select,
-  FormControl,
-  InputLabel,
-  Card,
-  CardContent,
-  IconButton,
-} from "@mui/material";
-import { Add, Edit, Delete } from "@mui/icons-material";
-import { toast } from "react-toastify";
-import { Grid } from "@mui/material";
+  Alert, Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl,
+  InputLabel, MenuItem, Paper, Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+} from '@mui/material';
+import { toast } from 'react-toastify';
+import { adminApi } from '../../services/engageService';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { confirmDialog } from '../../utils/confirm';
 
+const PINK = '#ff6b81';
+const BRACKET = /\[[^\]]*\]/;
+const AUDIENCES = ['ALL', 'DOG', 'CAT', 'NEW', 'LOYAL', 'TOP', 'INACTIVE', 'NEVER_BOUGHT', 'SPECIFIC'];
+const blank = () => ({ title: '', message: '', link: '', type: 'PROMOTION', audience: 'ALL', eventId: '', picked: [] });
+
+// Gửi thông báo hàng loạt tới khách (dữ liệu thật trong MongoDB). Trước đây trang này đọc Firestore nên luôn báo lỗi tải.
 const NotificationsPage = () => {
-  const { t } = useLanguage();
-  const [notifications, setNotifications] = useState([]);
-  const [openModal, setOpenModal] = useState(false);
-  const [notificationTitle, setNotificationTitle] = useState("");
-  const [notificationMessage, setNotificationMessage] = useState("");
-  const [notificationRole, setNotificationRole] = useState("admin");
-  const [editingNotificationId, setEditingNotificationId] = useState(null);
-  const [roles] = useState(["admin", "staff"]);
+  const { t, lang } = useLanguage();
+  const [form, setForm] = useState(null); // null = đóng hộp thoại
+  const [count, setCount] = useState(null);
+  const [sample, setSample] = useState([]);
+  const [options, setOptions] = useState([]);
+  const searchTimer = useRef(null);
+  const [counting, setCounting] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [events, setEvents] = useState([]); // sự kiện đang diễn ra, để gắn vào thông báo
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Fetch notifications from Firestore
+  const loadHistory = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setHistory(await adminApi.notifications.history());
+    } catch (e) {
+      setError(e.message || t('engage.common.loadError'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => { loadHistory(); }, [loadHistory]);
+
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(database, "notifications"));
-        const notificationsList = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        
-        // Sort notifications by timestamp
-        notificationsList.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-        setNotifications(notificationsList);
-      } catch (error) {
-        toast.error(t('admin.notifications.loadFailed'));
-        console.error("Error fetching notifications:", error);
-      }
-    };
-    
-    fetchNotifications();
+    // Phần phụ: lỗi thì chỉ không có danh sách sự kiện để gắn, không chặn việc gửi thông báo
+    adminApi.events.list()
+      .then((list) => setEvents(list.filter((e) => e.status === 'PUBLISHED' && new Date(e.endDate) >= new Date())))
+      .catch(() => setEvents([]));
   }, []);
 
-  // Open/Close Modal
-  const handleOpenModal = (notification = null) => {
-    if (notification) {
-      // If editing an existing notification
-      setEditingNotificationId(notification.id);
-      setNotificationTitle(notification.title);
-      setNotificationMessage(notification.message);
-      setNotificationRole(notification.role);
-    } else {
-      // If adding a new notification
-      setEditingNotificationId(null);
-      resetForm();
-    }
-    setOpenModal(true);
-  };
+  // Đếm số khách sẽ nhận mỗi khi đổi đối tượng, bỏ qua kết quả của lần chọn cũ
+  const audience = form?.audience;
+  useEffect(() => {
+    if (!audience || audience === 'SPECIFIC') return undefined; // nhóm chọn tay: đếm theo số người đã chọn
+    let cancelled = false;
+    setCounting(true);
+    setCount(null);
+    setSample([]);
+    adminApi.notifications.audienceCount(audience)
+      .then((d) => { if (!cancelled) { setCount(d.count); setSample(d.sample || []); } })
+      .catch(() => !cancelled && toast.error(t('engage.admin.notify.countFailed')))
+      .finally(() => !cancelled && setCounting(false));
+    return () => { cancelled = true; };
+  }, [audience, t]);
 
-  const handleCloseModal = () => {
-    setOpenModal(false);
-    resetForm();
-  };
+  const templates = t('engage.admin.notify.templates');
+  const specific = form?.audience === 'SPECIFIC';
+  const recipientCount = specific ? form.picked.length : count;
 
-  // Reset form fields
-  const resetForm = () => {
-    setNotificationTitle("");
-    setNotificationMessage("");
-    setNotificationRole("admin");
-  };
-
-  // Add or Update notification in Firestore
-  const handleSendNotification = async () => {
-    if (!notificationTitle.trim() || !notificationMessage.trim()) {
-      toast.error(t('admin.notifications.needFields'));
-      return;
-    }
-
-    const newNotification = {
-      title: notificationTitle,
-      message: notificationMessage,
-      role: notificationRole,
-      isRead: false,
-      timestamp: new Date().toISOString(),
+  // Tìm khách: để trống thì liệt kê sẵn khách mới nhất, gõ thì chờ gõ xong rồi mới tìm
+  const [searching, setSearching] = useState(false);
+  const searchCustomers = (text, immediate = false) => {
+    clearTimeout(searchTimer.current);
+    const run = () => {
+      setSearching(true);
+      adminApi.customers.list({ keyword: text.trim() || undefined, pageSize: 20 })
+        .then((d) => setOptions(d.items))
+        .catch(() => { setOptions([]); toast.error(t('engage.common.loadError')); })
+        .finally(() => setSearching(false));
     };
+    if (immediate) run(); else searchTimer.current = setTimeout(run, 350);
+  };
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+  useEffect(() => { if (specific) searchCustomers('', true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [specific]);
+  const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
 
-    try {
-      if (editingNotificationId) {
-        // Update notification
-        const notificationRef = doc(database, "notifications", editingNotificationId);
-        await updateDoc(notificationRef, newNotification);
-        setNotifications(
-          notifications.map((notif) =>
-            notif.id === editingNotificationId ? { ...notif, ...newNotification } : notif
-          )
-        );
-        toast.success(t('admin.notifications.updated'));
-        handleCloseModal();
-      } else {
-        // Add new notification
-        const docRef = await addDoc(collection(database, "notifications"), newNotification);
-        setNotifications([
-          { id: docRef.id, ...newNotification },
-          ...notifications,
-        ]);
-        toast.success(t('admin.notifications.sent'));
-        handleCloseModal();
-      }
-    } catch (error) {
-      toast.error(t('admin.notifications.sendFailed'));
-      console.error("Error sending notification:", error);
-    }
+  // Gắn sự kiện: khách bấm thông báo sẽ vào đúng trang sự kiện đó (không chỉ danh sách chung)
+  const attachEvent = (id) => {
+    const ev = events.find((x) => x.id === id);
+    setForm((f) => (ev
+      ? { ...f, eventId: id, link: `/events/${ev.id}`, type: 'PROMOTION', title: `🎉 ${ev.title}`, message: (ev.summary || ev.title) + (ev.couponCode ? ` ${t('engage.admin.notify.codeLabel')}: ${ev.couponCode}.` : '') }
+      : { ...f, eventId: '' }));
   };
 
-  // Delete notification from Firestore
-  const handleDeleteNotification = async (id) => {
+  const send = async () => {
+    const title = form.title.trim();
+    const message = form.message.trim();
+    if (!title || !message) return toast.error(t('engage.admin.notify.invalid'));
+    if (BRACKET.test(title) || BRACKET.test(message)) return toast.warning(t('engage.admin.notify.fillBrackets'));
+    if (!count) return toast.error(t('engage.admin.notify.countFailed'));
+    if (!await confirmDialog(t('engage.admin.notify.confirm', { title, count }))) return undefined;
+
+    setSending(true);
     try {
-      await deleteDoc(doc(database, "notifications", id));
-      setNotifications(notifications.filter((notif) => notif.id !== id));
-      toast.success(t('admin.notifications.deleted'));
-    } catch (error) {
-      toast.error(t('admin.notifications.deleteFailed'));
-      console.error("Error deleting notification:", error);
+      const { eventId, picked, ...payload } = form; // eventId, picked chỉ để chọn trên giao diện
+      const res = await adminApi.notifications.send({ ...payload, title, message, link: form.link.trim() || null, userIds: specific ? picked.map((c) => c.id) : undefined });
+      toast.success(res.message);
+      setForm(null);
+      loadHistory();
+    } catch (e) {
+      toast.error(e.message || t('engage.common.actionError'));
+    } finally {
+      setSending(false);
     }
+    return undefined;
   };
+
+  const fmt = (iso) => new Date(iso).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
-    <Box sx={{ padding: 4, maxWidth: 1200, margin: "0 auto" }}>
-      <Typography variant="h4" gutterBottom align="center" color="primary">
-        {t('admin.notifications.title')}
-      </Typography>
+    <Box sx={{ p: { xs: 1, md: 3 }, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Typography variant="h5" sx={{ fontWeight: 800, color: PINK }}>🔔 {t('engage.admin.notify.title')}</Typography>
 
-      <Button
-        variant="contained"
-        color="primary"
-        startIcon={<Add />}
-        onClick={() => handleOpenModal()}
-        sx={{
-          marginBottom: 3,
-          boxShadow: 3,
-          borderRadius: 2,
-          fontSize: 16,
-          padding: "10px 20px",
-        }}
-      >
-        {t('admin.notifications.send')}
-      </Button>
+      <Box>
+        <Typography sx={{ fontWeight: 800 }}>{t('engage.admin.notify.quick')}</Typography>
+        <Typography sx={{ fontSize: 13, color: '#777', mb: 1.5 }}>{t('engage.admin.notify.quickHint')}</Typography>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
+          {templates.map((tpl) => (
+            <Box
+              key={tpl.key} component="button" type="button"
+              onClick={() => setForm({ title: tpl.title, message: tpl.message, link: tpl.link, type: tpl.type, audience: 'ALL', eventId: '', picked: [] })}
+              sx={{
+                textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', bgcolor: '#fff', border: '1px solid #ffd3da', borderRadius: '14px', p: 1.75,
+                transition: '0.15s', '&:hover': { borderColor: PINK, boxShadow: '0 6px 16px rgba(255,107,129,0.18)', transform: 'translateY(-2px)' },
+              }}
+            >
+              <Box sx={{ fontSize: 26 }}>{tpl.icon}</Box>
+              <Typography sx={{ fontWeight: 700, fontSize: 14, mt: 0.5 }}>{tpl.label}</Typography>
+              <Typography sx={{ fontSize: 11.5, color: '#999' }}>{t(`engage.admin.notify.types.${tpl.type}`)}</Typography>
+            </Box>
+          ))}
+          <Box
+            component="button" type="button" onClick={() => setForm(blank())}
+            sx={{ cursor: 'pointer', fontFamily: 'inherit', bgcolor: '#fff5f7', border: '1.5px dashed #ff9aa9', borderRadius: '14px', p: 1.75, color: PINK, fontWeight: 800 }}
+          >
+            ✏️ {t('engage.admin.notify.custom')}
+          </Box>
+        </Box>
+      </Box>
 
-      <TableContainer sx={{ marginTop: 3, boxShadow: 3, borderRadius: 1 }}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={{ fontWeight: "bold" }}>{t('admin.notifications.cols.title')}</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }}>{t('admin.notifications.cols.message')}</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }}>{t('admin.notifications.cols.role')}</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }}>{t('admin.notifications.cols.time')}</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }}>{t('admin.notifications.cols.status')}</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }}>{t('admin.common.actions')}</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {notifications.map((notification) => (
-              <TableRow key={notification.id}>
-                <TableCell sx={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{notification.title}</TableCell>
-                <TableCell sx={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{notification.message}</TableCell>
-                <TableCell>{t('admin.notifications.roles')[notification.role] || notification.role}</TableCell>
-                <TableCell>
-                  {notification.timestamp
-                    ? new Date(notification.timestamp).toLocaleString()
-                    : t('admin.notifications.noTimestamp')}
-                </TableCell>
-                <TableCell>
-                  {notification.isRead ? t('admin.notifications.read') : t('admin.notifications.unread')}
-                </TableCell>
-                <TableCell>
-                  <Grid container spacing={1} alignItems="center">
-                    <Grid item>
-                      <IconButton
-                        color="primary"
-                        onClick={() => handleOpenModal(notification)}
-                      >
-                        <Edit />
-                      </IconButton>
-                    </Grid>
-                    <Grid item>
-                      <IconButton
-                        color="error"
-                        onClick={() => handleDeleteNotification(notification.id)}
-                      >
-                        <Delete />
-                      </IconButton>
-                    </Grid>
-                  </Grid>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <Box>
+        <Typography sx={{ fontWeight: 800, mb: 1 }}>{t('engage.admin.notify.history')}</Typography>
+        {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress sx={{ color: PINK }} /></Box>}
+        {!loading && error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={loadHistory}>{t('engage.common.retry')}</Button>}>{error}</Alert>}
+        {!loading && !error && (
+          <Paper sx={{ overflowX: 'auto', borderRadius: '16px' }}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>{t('engage.admin.notify.titleLabel')}</TableCell>
+                  <TableCell>{t('engage.admin.notify.type')}</TableCell>
+                  <TableCell>{t('engage.admin.notify.audience')}</TableCell>
+                  <TableCell>{t('engage.admin.notify.recipientsCol')}</TableCell>
+                  <TableCell>{t('engage.admin.notify.sentAt')}</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {history.length === 0 && <TableRow><TableCell colSpan={5} sx={{ textAlign: 'center', color: '#999', py: 3 }}>{t('engage.admin.notify.noHistory')}</TableCell></TableRow>}
+                {history.map((h) => (
+                  <TableRow key={h.id} hover>
+                    <TableCell sx={{ maxWidth: 360 }}>
+                      <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{h.title}</Typography>
+                      <Typography sx={{ fontSize: 12.5, color: '#888' }}>{h.message}</Typography>
+                    </TableCell>
+                    <TableCell><Chip size="small" label={t(`engage.admin.notify.types.${h.type}`)} /></TableCell>
+                    <TableCell>{t(`engage.admin.notify.audiences.${h.audience}`)}</TableCell>
+                    <TableCell>{h.sentCount}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{fmt(h.sentAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Paper>
+        )}
+      </Box>
 
-      {/* Modal for adding/editing notification */}
-      <Modal open={openModal} onClose={handleCloseModal}>
-        <Box
-          className="responsive-modal"
-          sx={{
-            padding: 3,
-            backgroundColor: "white",
-            boxShadow: 5,
-            borderRadius: 2,
-          }}
-        >
-          <Card variant="outlined" sx={{ padding: 2 }}>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                {editingNotificationId ? t('admin.notifications.editTitle') : t('admin.notifications.newTitle')}
-              </Typography>
-              <TextField
-                fullWidth
-                label={t('admin.notifications.titleLabel')}
-                value={notificationTitle}
-                onChange={(e) => setNotificationTitle(e.target.value)}
-                sx={{ marginBottom: 2 }}
-              />
-              <TextField
-                fullWidth
-                label={t('admin.notifications.message')}
-                multiline
-                rows={4}
-                value={notificationMessage}
-                onChange={(e) => setNotificationMessage(e.target.value)}
-                sx={{ marginBottom: 2 }}
-              />
-              <FormControl fullWidth sx={{ marginBottom: 2 }}>
-                <InputLabel>{t('admin.notifications.role')}</InputLabel>
-                <Select
-                  value={notificationRole}
-                  onChange={(e) => setNotificationRole(e.target.value)}
-                  label={t('admin.notifications.role')}
-                >
-                  {roles.map((role) => (
-                    <MenuItem key={role} value={role}>
-                      {t('admin.notifications.roles')[role] || role}
-                    </MenuItem>
-                  ))}
+      <Dialog open={Boolean(form)} onClose={() => !sending && setForm(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{t('engage.admin.notify.title')}</DialogTitle>
+        {form && (
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+            {events.length > 0 && (
+              <FormControl>
+                <InputLabel shrink>{t('engage.admin.notify.attachEvent')}</InputLabel>
+                <Select label={t('engage.admin.notify.attachEvent')} value={form.eventId || ''} displayEmpty notched onChange={(e) => attachEvent(e.target.value)}>
+                  <MenuItem value=""><em>{t('engage.admin.notify.noEvent')}</em></MenuItem>
+                  {events.map((ev) => <MenuItem key={ev.id} value={ev.id}>{ev.title}</MenuItem>)}
                 </Select>
               </FormControl>
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Button variant="outlined" onClick={handleCloseModal}>
-                  {t('admin.common.cancel')}
-                </Button>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleSendNotification}
-                >
-                  {editingNotificationId ? t('admin.notifications.update') : t('admin.notifications.sendShort')}
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
-        </Box>
-      </Modal>
+            )}
+            <TextField label={t('engage.admin.notify.titleLabel')} value={form.title} onChange={set('title')} inputProps={{ maxLength: 100 }} fullWidth />
+            <TextField label={t('engage.admin.notify.messageLabel')} value={form.message} onChange={set('message')} inputProps={{ maxLength: 300 }} multiline minRows={3} fullWidth helperText={`${form.message.length}/300`} />
+            <TextField label={t('engage.admin.notify.linkLabel')} value={form.link} onChange={set('link')} helperText={t('engage.admin.notify.linkHelp')} fullWidth />
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+              <FormControl>
+                <InputLabel>{t('engage.admin.notify.type')}</InputLabel>
+                <Select label={t('engage.admin.notify.type')} value={form.type} onChange={set('type')}>
+                  {['PROMOTION', 'SYSTEM', 'PET_CARE', 'ORDER_STATUS'].map((k) => <MenuItem key={k} value={k}>{t(`engage.admin.notify.types.${k}`)}</MenuItem>)}
+                </Select>
+              </FormControl>
+              <FormControl>
+                <InputLabel>{t('engage.admin.notify.audience')}</InputLabel>
+                <Select label={t('engage.admin.notify.audience')} value={form.audience} onChange={set('audience')}>
+                  {AUDIENCES.map((k) => <MenuItem key={k} value={k}>{t(`engage.admin.notify.audiences.${k}`)}</MenuItem>)}
+                </Select>
+              </FormControl>
+            </Box>
+            {specific && (
+              <Autocomplete
+                multiple options={options} value={form.picked}
+                onChange={(e, v) => setForm((f) => ({ ...f, picked: v }))}
+                loading={searching}
+                onInputChange={(e, v, reason) => { if (reason === 'input') searchCustomers(v); else if (reason === 'clear') searchCustomers('', true); }}
+                getOptionLabel={(o) => `${o.name} · ${o.email}`}
+                isOptionEqualToValue={(a, b) => a.id === b.id}
+                filterOptions={(x) => x}
+                noOptionsText={t('engage.admin.notify.noCustomerFound')}
+                loadingText={t('engage.common.loading')}
+                renderInput={(params) => <TextField {...params} label={t('engage.admin.notify.pickCustomers')} />}
+              />
+            )}
+            <Box>
+              <Typography sx={{ fontSize: 13.5, color: !specific && (counting || count === null) ? '#999' : recipientCount ? '#2e9e5b' : '#d64550', fontWeight: 600 }}>
+                {specific
+                  ? t('engage.admin.notify.pickedCount', { count: form.picked.length })
+                  : counting || count === null ? '...' : count === 0 ? t('engage.admin.notify.noneInGroup') : t('engage.admin.notify.recipients', { count })}
+              </Typography>
+              {!specific && sample.length > 0 && (
+                <Typography sx={{ fontSize: 12.5, color: '#888' }}>
+                  {t('engage.admin.notify.includes', { names: sample.join(', ') + (count > sample.length ? '…' : '') })}
+                </Typography>
+              )}
+            </Box>
+          </DialogContent>
+        )}
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setForm(null)} disabled={sending}>{t('engage.common.cancel')}</Button>
+          <Button variant="contained" onClick={send} disabled={sending || (!specific && counting)} sx={{ bgcolor: PINK, '&:hover': { bgcolor: '#ff4757' } }}>
+            {sending ? t('engage.admin.notify.sending') : t('engage.admin.notify.send')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

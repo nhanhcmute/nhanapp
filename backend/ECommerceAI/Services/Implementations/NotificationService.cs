@@ -37,6 +37,18 @@ namespace ECommerceAI.Services.Implementations
             }
         }
 
+        public async Task<int> BroadcastAsync(IEnumerable<string> userIds, string title, string message, string type, string link)
+        {
+            var now = DateTime.UtcNow;
+            var items = userIds.Distinct().Select(id => new notification_model
+            {
+                UserId = id, Title = title, Message = message, Type = type, Link = link, CreatedAt = now,
+            }).ToList();
+            if (items.Count == 0) return 0;
+            await _notificationRepo.CreateManyAsync(items);
+            return items.Count;
+        }
+
         public async Task<IEnumerable<notification_model>> GetUserNotificationsAsync(string userId, int page, int pageSize)
         {
             return await _notificationRepo.GetByUserIdAsync(userId, page, pageSize);

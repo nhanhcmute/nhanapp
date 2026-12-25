@@ -52,11 +52,24 @@ builder.Services.AddScoped<INotificationRepo, NotificationRepo>();
 builder.Services.AddScoped<ISettingsRepo, SettingsRepo>();
 builder.Services.AddScoped<IPetCareRepo, PetCareRepo>();
 builder.Services.AddScoped<PetCareSeedService>();
+builder.Services.AddScoped<EngagementSeedService>();
+builder.Services.AddScoped<ICustomerSegmentService, CustomerSegmentService>();
+// Sự kiện, chăm sóc định kỳ, blog, yêu thích, điểm thưởng
+builder.Services.AddScoped<IEventRepo, EventRepo>();
+builder.Services.AddScoped<ICareFollowupRepo, CareFollowupRepo>();
+builder.Services.AddScoped<IBlogRepo, BlogRepo>();
+builder.Services.AddScoped<IWishlistRepo, WishlistRepo>();
+builder.Services.AddScoped<ILoyaltyRepo, LoyaltyRepo>();
 
 // Add Services
 builder.Services.AddSingleton<IImageCompressionService, ImageCompressionService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IPersonalizationService, PersonalizationService>();
+builder.Services.AddScoped<IEngagementService, EngagementService>();
+builder.Services.AddScoped<ILoyaltyService, LoyaltyService>();
+// Việc chạy nền mỗi giờ: gửi sự kiện đúng giờ, nhắc lịch chăm sóc, sinh nhật thú cưng, cảnh báo yêu thích
+builder.Services.AddHostedService<EngagementWorker>();
 // Luồng đổi trạng thái đơn hàng dùng chung cho admin / shipper / khách / webhook
 builder.Services.AddScoped<IOrderWorkflowService, OrderWorkflowService>();
 // Cổng thanh toán MoMo (mặc định là môi trường test). MoMo khuyến nghị timeout >= 30s
@@ -115,6 +128,15 @@ using (var scope = app.Services.CreateScope())
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<PetCareSeedService>().SeedAsync();
+}
+
+// Index cho các collection mới (idempotent)
+await EngagementIndexes.EnsureAsync(app.Services.GetRequiredService<MongoContext>());
+
+// Dữ liệu mẫu cho Sự kiện, Voucher, Cộng đồng (chạy một lần)
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<EngagementSeedService>().SeedAsync();
 }
 
 // Configure the HTTP request pipeline

@@ -214,7 +214,10 @@ namespace ECommerceAI.Controllers
 
                 if (coupon != null)
                 {
-                    discountAmount = CalculateCouponDiscount(coupon, subtotal) ?? 0;
+                    // Voucher cá nhân / hết lượt của khách này thì giảm 0 (không rơi về số frontend gửi lên)
+                    discountAmount = await _couponRepo.CanUserUseAsync(coupon, customerId)
+                        ? CalculateCouponDiscount(coupon, subtotal) ?? 0
+                        : 0;
                 }
                 else if (request.DiscountAmount.HasValue)
                 {
@@ -281,6 +284,7 @@ namespace ECommerceAI.Controllers
                     {
                         OrderId = order.Id,
                         CouponId = coupon.Id,
+                        CustomerId = customerId,
                         DiscountAmount = discountAmount
                     });
 

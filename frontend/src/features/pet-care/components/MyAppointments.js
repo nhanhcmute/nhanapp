@@ -6,6 +6,7 @@ import { hasPassed } from '../data/constants';
 import { APPOINTMENT_TONE } from '../utils/format';
 import { Card, EmptyText, Pill, SectionHeading } from './common';
 import { pc, outlineBtnSx } from '../petCareStyles';
+import { confirmDialog } from '../../../utils/confirm';
 
 export const MyAppointments = ({ doctors, onChanged }) => {
   const { t, pick, formatDate } = useLanguage();
@@ -13,7 +14,7 @@ export const MyAppointments = ({ doctors, onChanged }) => {
   const [busyId, setBusyId] = useState('');
 
   const cancel = async (a) => {
-    if (!window.confirm(t('petCare.booking.mine.confirmCancel', { time: a.time, date: formatDate(a.date) }))) return;
+    if (!await confirmDialog(t('petCare.booking.mine.confirmCancel', { time: a.time, date: formatDate(a.date) }))) return;
     setBusyId(a.id);
     if (await cancelAppointment(a.id)) {
       notify(t('petCare.booking.mine.cancelled'));
