@@ -379,15 +379,14 @@ const en = {
 
     vet: {
       crumb: 'Vet dashboard',
+      owner: 'Booked by',
+      noOwner: 'Sample case, not linked to a customer booking',
       eyebrow: 'Vet / admin view',
       title: 'Consultation requests 🩺',
-      subtitle: 'For verified vets with access permission only.',
-      role: 'Role: Vet / Admin',
       stats: { pending: 'Waiting', processing: 'In progress', done: 'Completed' },
       columns: { pending: 'To accept', processing: 'In progress', done: 'Completed' },
       options: { pending: 'Waiting', processing: 'In progress', done: 'Completed' },
       empty: 'No cases',
-      notice: 'A real system needs vet permissions, access logs, consent to share records and an emergency escalation process.',
       updated: 'Updated case status for {title}',
     },
   },

@@ -379,15 +379,14 @@ const vi = {
 
     vet: {
       crumb: 'Bảng điều khiển bác sĩ',
+      owner: 'Người đặt',
+      noOwner: 'Ca tư vấn mẫu, không gắn với lịch hẹn của khách',
       eyebrow: 'Giao diện bác sĩ / quản trị',
       title: 'Quản lý yêu cầu tư vấn 🩺',
-      subtitle: 'Màn hình dành riêng cho bác sĩ đã được xác thực và cấp quyền truy cập.',
-      role: 'Vai trò: Bác sĩ / Admin',
       stats: { pending: 'Chờ tiếp nhận', processing: 'Đang xử lý', done: 'Đã hoàn tất' },
       columns: { pending: 'Cần tiếp nhận', processing: 'Đang xử lý', done: 'Hoàn tất' },
       options: { pending: 'Chờ xử lý', processing: 'Đang xử lý', done: 'Hoàn tất' },
       empty: 'Không có ca nào',
-      notice: 'Hệ thống thực tế cần phân quyền bác sĩ, nhật ký truy cập, chấp thuận chia sẻ hồ sơ và cơ chế chuyển ca khẩn cấp.',
       updated: 'Đã cập nhật trạng thái ca {title}',
     },
   },

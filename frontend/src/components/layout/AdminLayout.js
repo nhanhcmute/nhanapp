@@ -18,6 +18,7 @@ const menuItems = [
   { key: "inventory", path: "/admin/inventory" },
   { key: "promotions", path: "/admin/promotions" },
   { key: "care", path: "/admin/care" },
+  { key: "vetCases", path: "/pet-care/vet" },
   { key: "blogMod", path: "/admin/blog" },
   { key: "reviews", path: "/admin/reviews" },
   { key: "notifications", path: "/admin/notifications" },

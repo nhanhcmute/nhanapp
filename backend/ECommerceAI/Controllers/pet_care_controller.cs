@@ -19,10 +19,14 @@ namespace ECommerceAI.Controllers
         private static readonly SemaphoreSlim BookingLock = new(1, 1);
 
         private readonly IPetCareRepo _repo;
+        private readonly ECommerceAI.Services.Interfaces.INotificationService? _notifications;
+        private readonly IUserRepo? _users;
 
-        public pet_care_controller(IPetCareRepo repo)
+        public pet_care_controller(IPetCareRepo repo, ECommerceAI.Services.Interfaces.INotificationService? notifications = null, IUserRepo? users = null)
         {
             _repo = repo;
+            _notifications = notifications;
+            _users = users;
         }
 
         private OkObjectResult Success(object? data) => Ok(new { status = 200, message = "Success", data });
@@ -279,7 +283,37 @@ namespace ECommerceAI.Controllers
 
         [Authorize(Roles = Roles.Admin)]
         [HttpPost("get_cases")]
-        public async Task<IActionResult> get_cases() => Success(await _repo.GetCasesAsync());
+        public async Task<IActionResult> get_cases()
+        {
+            var cases = await _repo.GetCasesAsync();
+
+            // Ghép thông tin người đặt lịch (ca sinh từ lịch hẹn) để bác sĩ biết liên hệ ai
+            var apptIds = cases.Where(c => c.AppointmentId != null).Select(c => c.AppointmentId!).ToList();
+            var appts = apptIds.Count == 0 ? new() : await _repo.GetAppointmentsByIdsAsync(apptIds);
+            var apptById = appts.ToDictionary(a => a.Id);
+            var owners = _users == null || appts.Count == 0
+                ? new Dictionary<string, ECommerceAI.Models.User.user_model>()
+                : (await _users.GetByIdsAsync(appts.Select(a => a.OwnerId))).ToDictionary(u => u.Id);
+
+            return Success(cases.Select(c =>
+            {
+                vet_appointment_model? a = null;
+                if (c.AppointmentId != null) apptById.TryGetValue(c.AppointmentId, out a);
+                ECommerceAI.Models.User.user_model? u = null;
+                if (a != null) owners.TryGetValue(a.OwnerId, out u);
+                return new
+                {
+                    id = c.Id, petName = c.PetName, species = c.Species, state = c.State,
+                    description = c.Description, appointmentId = c.AppointmentId, createdAt = c.CreatedAt,
+                    appointment = a == null ? null : new { date = a.Date, time = a.Time, reason = a.Reason },
+                    owner = u == null ? null : new
+                    {
+                        name = string.IsNullOrWhiteSpace(u.Name) ? u.Username : u.Name,
+                        username = u.Username, phone = u.Phone, email = u.Email,
+                    },
+                };
+            }));
+        }
 
         /// <summary>
         /// Bác sĩ đổi trạng thái ca. Ca sinh từ lịch hẹn sẽ cập nhật luôn lịch hẹn của chủ nuôi:
@@ -302,6 +336,17 @@ namespace ECommerceAI.Controllers
 
                 var status = request.State switch { "processing" => "confirmed", "done" => "completed", _ => "pending" };
                 await _repo.SetAppointmentStatusAsync(appointment.Id, status);
+
+                // Báo cho chủ nuôi khi lịch được xác nhận hoặc hoàn tất (lỗi gửi không chặn việc cập nhật)
+                if (_notifications != null && status != appointment.Status && status is "confirmed" or "completed")
+                {
+                    var title = status == "confirmed" ? "Lịch khám đã được xác nhận" : "Buổi khám đã hoàn tất";
+                    var message = status == "confirmed"
+                        ? $"Lịch khám cho bé {vetCase.PetName} lúc {appointment.Time} ngày {appointment.Date} đã được xác nhận. Hẹn gặp bạn tại phòng khám!"
+                        : $"Buổi khám của bé {vetCase.PetName} ngày {appointment.Date} đã hoàn tất và được lưu vào hồ sơ sức khỏe.";
+                    try { await _notifications.CreateNotificationAsync(appointment.OwnerId, title, message, "PET_CARE", "/pet-care/appointments"); }
+                    catch { /* bỏ qua */ }
+                }
 
                 var visitId = $"visit-{appointment.Id}";
                 if (status == "completed")

@@ -27,6 +27,7 @@ namespace ECommerceAI.Repositories.Interfaces
 
         Task<List<vet_appointment_model>> GetAppointmentsAsync(string ownerId);
         Task<vet_appointment_model?> GetAppointmentAsync(string id);
+        Task<List<vet_appointment_model>> GetAppointmentsByIdsAsync(IEnumerable<string> ids);
         Task<List<string>> GetBookedSlotsAsync(string doctorId, string date);
         Task<bool> IsPetBusyAsync(string petId, string date, string time);
         Task AddAppointmentAsync(vet_appointment_model appointment);

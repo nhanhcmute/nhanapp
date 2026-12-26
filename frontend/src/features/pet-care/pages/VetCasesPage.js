@@ -6,7 +6,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { usePetCare } from '../store/PetCareContext';
 import { petCareApi, usePetCareQuery } from '../api/petCareApi';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { Card, DataState, Notice, PageHeader, Pill, StatCard } from '../components/common';
+import { Card, DataState, PageHeader, Pill, StatCard } from '../components/common';
 import { pc, fieldSx } from '../petCareStyles';
 
 const COLUMNS = [
@@ -46,8 +46,6 @@ const VetCasesPage = () => {
         crumb={t('petCare.vet.crumb')}
         eyebrow={t('petCare.vet.eyebrow')}
         title={t('petCare.vet.title')}
-        subtitle={t('petCare.vet.subtitle')}
-        action={<Pill tone="amber">{t('petCare.vet.role')}</Pill>}
       />
 
       <DataState loading={loading} error={error} onRetry={reload}>
@@ -69,6 +67,15 @@ const VetCasesPage = () => {
                 <Box key={c.id} sx={{ p: 2, borderRadius: '14px', border: `1px solid ${pc.border}`, bgcolor: '#fff' }}>
                   <Typography sx={{ fontWeight: 800, color: pc.ink, fontSize: 14 }}>{caseTitle(c)}</Typography>
                   <Typography sx={{ fontSize: 12, color: pc.muted, mt: 0.5 }}>{pick(c.description)}</Typography>
+                  {c.owner ? (
+                    <Box sx={{ mt: 1, p: 1, borderRadius: '10px', bgcolor: pc.primarySoft, fontSize: 12, color: pc.ink, display: 'grid', gap: 0.25 }}>
+                      <Box component="span"><b>{t('petCare.vet.owner')}:</b> {c.owner.name}{c.owner.username && c.owner.username !== c.owner.name ? ` (@${c.owner.username})` : ''}</Box>
+                      {c.owner.phone && <Box component="a" href={`tel:${c.owner.phone}`} sx={{ color: pc.primary, textDecoration: 'none' }}>📞 {c.owner.phone}</Box>}
+                      {c.owner.email && <Box component="a" href={`mailto:${c.owner.email}`} sx={{ color: pc.primary, textDecoration: 'none', wordBreak: 'break-all' }}>✉️ {c.owner.email}</Box>}
+                    </Box>
+                  ) : !c.appointmentId && (
+                    <Typography sx={{ fontSize: 11, color: pc.faint, mt: 0.75, fontStyle: 'italic' }}>{t('petCare.vet.noOwner')}</Typography>
+                  )}
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 1.5 }}>
                     <Typography sx={{ fontSize: 11, color: pc.faint }}>{caseTime(c.createdAt)}</Typography>
                     <TextField
@@ -90,8 +97,6 @@ const VetCasesPage = () => {
       </Box>
 
       </DataState>
-
-      <Notice sx={{ mt: 2.5 }}>{t('petCare.vet.notice')}</Notice>
     </Box>
   );
 };
