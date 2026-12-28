@@ -41,7 +41,7 @@ nhanapp/
 | Database | MongoDB Atlas, database `pet_shop` |
 | Mobile | Expo 54, React Native 0.81, React Navigation 7 (native-stack, bottom-tabs), axios, AsyncStorage |
 | Dịch vụ ngoài | provinces.open-api.vn (tỉnh/quận/phường), OpenStreetMap Nominatim (geocoding) + tile Leaflet, TheCatAPI / TheDogAPI, Open Pet Food Facts, Gmail SMTP |
-| Deploy | Render (Docker, backend `https://petshop-a2ry.onrender.com`), Netlify (frontend) |
+| Deploy | Render (Docker, backend `https://nhanapp-backend.onrender.com`), Netlify (frontend) |
 
 ## 3. Chạy dự án
 

@@ -34,7 +34,7 @@ Frontend trên máy bạn sẽ gọi thẳng **backend đang chạy trên Render
    ```
 2. Tạo file **`frontend/.env.local`** với nội dung:
    ```
-   REACT_APP_API_URL=https://petshop-a2ry.onrender.com
+   REACT_APP_API_URL=https://nhanapp-backend.onrender.com
    ```
    > File này đã nằm trong `.gitignore`, không bị đẩy lên git.
 3. Chạy:

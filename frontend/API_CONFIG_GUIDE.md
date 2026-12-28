@@ -9,7 +9,7 @@
 API config **tự động phát hiện** môi trường:
 
 - `localhost:3000` → `http://localhost:5000`
-- Production → `https://petshop-a2ry.onrender.com`
+- Production → `https://nhanapp-backend.onrender.com`
 
 ## 🚀 Cách sử dụng
 
@@ -24,7 +24,7 @@ import { API_URL } from "../config/api"; // Adjust path based on your file locat
 **Trước đây:**
 
 ```javascript
-const API_URL = "https://petshop-a2ry.onrender.com"; // Hard-coded ❌
+const API_URL = "https://nhanapp-backend.onrender.com"; // Hard-coded ❌
 
 fetch(`${API_URL}/product.ctr/get_all`, {
   method: "POST",
@@ -49,7 +49,7 @@ Thay thế dòng này:
 
 ```javascript
 const API_URL =
-  process.env.REACT_APP_API_URL || "https://petshop-a2ry.onrender.com";
+  process.env.REACT_APP_API_URL || "https://nhanapp-backend.onrender.com";
 ```
 
 Bằng:
@@ -82,7 +82,7 @@ REACT_APP_API_URL=http://localhost:5000
 Hoặc `.env.production`:
 
 ```bash
-REACT_APP_API_URL=https://petshop-a2ry.onrender.com
+REACT_APP_API_URL=https://nhanapp-backend.onrender.com
 ```
 
 ## 🌈 Bonus: Sử dụng với Endpoints
@@ -109,4 +109,4 @@ fetch(`${API_URL}${API_ENDPOINTS.PRODUCTS_GET_BY_ID}`, {...})
    }
    ```
 
-2. Build production → Auto switch sang `https://petshop-a2ry.onrender.com`
+2. Build production → Auto switch sang `https://nhanapp-backend.onrender.com`
