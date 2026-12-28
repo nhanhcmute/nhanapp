@@ -107,7 +107,7 @@ Khi khởi động, backend tự nạp bác sĩ, bài cẩm nang và dữ liệu
 Không cần khóa nào: tạo `frontend/.env.local` trỏ tới backend đã triển khai rồi chạy `npm run start:frontend`.
 
 ```
-REACT_APP_API_URL=https://petshop-a2ry.onrender.com
+REACT_APP_API_URL=https://nhanapp-backend.onrender.com
 ```
 
 > ⚠️ Cách này dùng **dữ liệu thật**. Backend đã triển khai phải cùng phiên bản với mã nguồn web trên máy bạn.
