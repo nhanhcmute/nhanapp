@@ -39,10 +39,7 @@ namespace ECommerceAI.DTOs.Checkout
         // Chỉ đặt các sản phẩm khách đã tick ở giỏ hàng; null/rỗng = đặt toàn bộ giỏ
         public List<string>? SelectedProductIds { get; set; }
 
-        // Phí ship / giảm giá do frontend tính (phí theo khoảng cách, voucher Firebase).
-        // Chỉ dùng khi backend không tự tính được (không có shipping method / coupon trong Mongo).
-        public decimal? ShippingFee { get; set; }
-        public decimal? DiscountAmount { get; set; }
+        // Cố ý không có ShippingFee / DiscountAmount: giá tiền do server tính, không tin số client gửi.
     }
 }
 

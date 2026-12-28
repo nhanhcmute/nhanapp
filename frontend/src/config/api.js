@@ -25,7 +25,7 @@ export const getApiUrl = () => {
   }
 
   // 3. Production URL
-  return 'https://petshop-a2ry.onrender.com';
+  return 'https://nhanapp-backend.onrender.com';
 };
 
 /**

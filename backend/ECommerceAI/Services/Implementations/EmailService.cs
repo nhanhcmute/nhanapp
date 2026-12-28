@@ -13,18 +13,28 @@ namespace ECommerceAI.Services.Implementations
         private readonly ILogger<EmailService> _logger;
         private readonly IHttpClientFactory _httpFactory;
 
-        public EmailService(IConfiguration configuration, ILogger<EmailService> logger, IHttpClientFactory httpFactory)
+        private readonly bool _isDevelopment;
+
+        public EmailService(IConfiguration configuration, ILogger<EmailService> logger, IHttpClientFactory httpFactory, IHostEnvironment environment)
         {
             _configuration = configuration;
             _logger = logger;
             _httpFactory = httpFactory;
+            _isDevelopment = environment.IsDevelopment();
         }
 
         public async Task<bool> SendOTPEmailAsync(string email, string otpCode, string type)
         {
-            // Luôn log OTP ra console để dễ test (đặc biệt trong development)
-            _logger.LogInformation("=== OTP CODE === Email: {Email} OTP: {OTP} Type: {Type}", email, otpCode, type);
-            Console.WriteLine($"\n=== OTP CODE ===\nEmail: {email}\nOTP: {otpCode}\nType: {type}\n==================\n");
+            // OTP là bí mật xác thực: ai đọc được log là chiếm được tài khoản. Chỉ in ra khi chạy Development
+            // (để test không cần hộp thư); môi trường khác tuyệt đối không ghi mã vào log/console.
+            if (_isDevelopment)
+            {
+                _logger.LogInformation("[DEV ONLY] OTP cho {Email} ({Type}): {OTP}", email, type, otpCode);
+            }
+            else
+            {
+                _logger.LogInformation("Gửi OTP {Type} tới {Email}", type, email);
+            }
 
             var subject = type == "signup"
                 ? "Xác thực đăng ký tài khoản - Nhân's Pet Haven"

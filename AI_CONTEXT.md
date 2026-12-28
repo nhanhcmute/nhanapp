@@ -115,7 +115,7 @@ Lỗi trả `BadRequest` / `NotFound` / `Unauthorized` / `StatusCode(500)` cùng
 
 ### 6.1. `user.ctr` (POST)
 `login {username,password}` · `signup {name,email,username,password}` · `send_otp {email,type:"signup"|"forgot_password",username?}` · `verify_otp {email,otpCode,type}` · `forgot_password {username,email}` · `reset_password {username,new_password}` · `check_username "x"` · `check_email "x"` · `getUserLogin {id|username}` (kèm danh sách địa chỉ) · `count_customers` · `create_admin_test` (chỉ để test).
-OTP: 6 số, lưu IMemoryCache key `OTP_{type}_{email}`, hết hạn **1 phút**, dùng 1 lần; OTP luôn được log ra console.
+OTP: 6 số, lưu IMemoryCache key `OTP_{type}_{email}`, hết hạn **1 phút**, dùng 1 lần; OTP chỉ được log khi chạy môi trường Development (qua logger), môi trường khác không ghi mã ra log/console.
 
 ### 6.2. `product.ctr` (POST)
 `get_all` (còn hàng, cache key `products_all` 5 phút) · `get_paged {page,page_size,pet_type?,category?}` · `get_by_id {id}` (trả ảnh gốc) · `search {query,page?,page_size?}` · `get_sorted {sort_by: name|price|quantity}` · `create` · `update` · `delete {id}`.
@@ -147,7 +147,7 @@ Mọi request kèm `?customerId=` (đã đăng nhập) **hoặc** `?sessionId=` 
 - `POST /api/orders?customerId|sessionId` body `CreateOrderRequest {paymentMethod, shippingMethodId?, couponCode?, shippingAddress, note?, selectedProductIds?, shippingFee?, discountAmount?}`:
   - Chỉ tạo order từ các món có `productId` trong `selectedProductIds` (rỗng = cả giỏ), snapshot order_items. COD → `PENDING_CONFIRM`, cổng online → `PENDING_PAYMENT`.
   - Kiểm tra sản phẩm còn bán + đủ tồn kho (chưa trừ kho ở bước này).
-  - Phí ship: `shipping_methods.base_fee` nếu `shippingMethodId` là id hợp lệ, nếu không dùng `shippingFee` frontend gửi (frontend tính theo khoảng cách). Giảm giá: coupon Mongo nếu có, nếu không dùng `discountAmount` frontend gửi (voucher Firebase), luôn kẹp trong [0, subtotal].
+  - Phí ship do server tự tính: `shipping_methods.base_fee` nếu `shippingMethodId` là id hợp lệ, nếu là mã `standard`/`express` thì dùng bảng giá cố định 20.000/50.000 (miễn phí khi tiền hàng >= 500.000), mã khác bị từ chối 400. Giảm giá chỉ từ coupon Mongo (mã không có = 0). Request không còn nhận `shippingFee`/`discountAmount`; mọi số tiền client gửi đều bị bỏ qua.
   - Tăng `coupon.used_count` (có kiểm tra `usage_limit`), ghi `order_status_logs`, tạo notification, xóa các món đã đặt khỏi giỏ; giỏ chỉ chuyển `converted_to_order` khi không còn món nào.
 - `GET /api/orders?customerId=&page=&pageSize=` (đơn của khách) · `GET /api/orders/{id}` · `POST /api/orders/{id}/cancel?customerId=` (chỉ chủ đơn, khi PENDING_PAYMENT / PENDING_CONFIRM / PAID; hoàn kho nếu đã trừ, PAID → REFUNDED).
 - `GET /api/payments/payment-methods` · `POST /api/payments/init {orderId, paymentMethod, redirectUrl?}` · `GET /api/payments/{id}/status` · `POST /api/payments/webhook/{provider}` (chỉ VNPAY/PAYPAL, chưa kiểm tra chữ ký).

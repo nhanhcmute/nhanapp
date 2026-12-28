@@ -32,7 +32,7 @@ import { orderService } from '../services/orderService';
 import { checkoutService } from '../services/checkoutService';
 import { useCart } from '../store/CartContext';
 import { paymentService } from '../services/paymentService';
-import { calculateShippingFee, calculateShippingFeeWithAddress } from '../utils/shippingUtils';
+import { calculateShippingFee } from '../utils/shippingUtils';
 import { FaPaw } from 'react-icons/fa';
 import HomeIcon from '@mui/icons-material/Home';
 import EditIcon from '@mui/icons-material/Edit';
@@ -107,57 +107,14 @@ const CheckoutPage = () => {
         }, 0);
     };
 
-    // Tính phí vận chuyển khi có thay đổi về phương thức vận chuyển hoặc địa chỉ
+    // Phí vận chuyển: bảng giá cố định theo phương thức, khớp đúng cách server tính khi tạo đơn
+    // (server không tin phí do client gửi nên không còn tính theo khoảng cách/cân nặng ở đây)
     useEffect(() => {
-        const updateShippingFee = async () => {
-            const totalAmount = calculateTotalAmount();
-            
-            if (defaultAddress) {
-                // Tính phí ship với địa chỉ đầy đủ
-                const addressString = `${defaultAddress.street || ''}, ${defaultAddress.wardName || ''}, ${defaultAddress.districtName || ''}, ${defaultAddress.provinceName || ''}`;
-                
-                // Tính tổng trọng lượng (giả sử mỗi sản phẩm có weight, nếu không thì dùng giá trị mặc định)
-                const totalWeight = cart.reduce((sum, product) => {
-                    if (selectedItems[product.id]) {
-                        const weight = product.weight || 0.5; // Mặc định 0.5kg/sản phẩm nếu không có
-                        return sum + (weight * product.quantity);
-                    }
-                    return sum;
-                }, 0);
-
-                const fee = await calculateShippingFeeWithAddress(
-                    shippingMethod,
-                    addressString,
-                    {
-                        weight: totalWeight,
-                        totalAmount: totalAmount,
-                        freeShippingThreshold: 500000, // Miễn phí ship nếu đơn >= 500,000 VND
-                    }
-                );
-                
-                setShippingFee(fee);
-            } else {
-                // Nếu chưa có địa chỉ, dùng phí cơ bản
-                const totalWeight = cart.reduce((sum, product) => {
-                    if (selectedItems[product.id]) {
-                        const weight = product.weight || 0.5;
-                        return sum + (weight * product.quantity);
-                    }
-                    return sum;
-                }, 0);
-
-                const fee = calculateShippingFee(shippingMethod, {
-                    weight: totalWeight,
-                    totalAmount: totalAmount,
-                    freeShippingThreshold: 500000,
-                });
-                
-                setShippingFee(fee);
-            }
-        };
-
-        updateShippingFee();
-    }, [cart, shippingMethod, defaultAddress, selectedItems]);
+        setShippingFee(calculateShippingFee(shippingMethod, {
+            totalAmount: calculateTotalAmount(),
+            freeShippingThreshold: 500000,
+        }));
+    }, [cart, shippingMethod, selectedItems]);
 
     // Cập nhật finalAmount mỗi khi có sự thay đổi trong giỏ hàng, giảm giá, phí vận chuyển
     useEffect(() => {
@@ -300,9 +257,6 @@ const CheckoutPage = () => {
             return;
         }
 
-        const shippingFeeValue = Number(shippingFee) || 0;
-        const discountValue = Number(discount) || 0;
-
         setSubmitting(true);
         try {
             // Map payment method từ frontend sang backend
@@ -330,10 +284,6 @@ const CheckoutPage = () => {
                 couponCode: voucher || null,
                 // Backend chỉ đặt đúng các món được tick (trước đây đặt cả giỏ)
                 selectedProductIds: selectedProducts.map((p) => p.id),
-                // Phí ship tính theo khoảng cách và giảm giá voucher (Firebase) được tính ở frontend,
-                // gửi lên để tổng tiền đơn khớp với số khách nhìn thấy
-                shippingFee: shippingFeeValue,
-                discountAmount: discountValue,
                 shippingAddress: {
                     fullName: defaultAddress.fullName,
                     phone: defaultAddress.phone,
