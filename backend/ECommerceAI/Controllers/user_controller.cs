@@ -564,6 +564,18 @@ namespace ECommerceAI.Controllers
                     });
                 }
 
+                if (!System.Net.Mail.MailAddress.TryCreate(request.email.Trim(), out var parsedEmail)
+                    || parsedEmail.Address != request.email.Trim()
+                    || !parsedEmail.Host.Contains('.'))
+                {
+                    return BadRequest(new
+                    {
+                        status = 400,
+                        message = "Email không hợp lệ (thiếu @ hoặc tên miền)!",
+                        data = (object?)null
+                    });
+                }
+
                 // Kiểm tra cho signup
                 if (request.type == "signup")
                 {
@@ -614,6 +626,12 @@ namespace ECommerceAI.Controllers
                 if (!emailSent)
                 {
                     _logger.LogWarning("Failed to send OTP email to {Email}", request.email);
+                    return StatusCode(502, new
+                    {
+                        status = 502,
+                        message = "Không gửi được email OTP. Vui lòng kiểm tra lại địa chỉ email!",
+                        data = (object?)null
+                    });
                 }
 
                 return Ok(new

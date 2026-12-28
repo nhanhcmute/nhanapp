@@ -6,6 +6,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useCart } from '../../store/CartContext';
 import { getProductImageSrc } from '../../utils/imageUtils';
+import WishlistButton from '../engage/WishlistButton';
 
 const PINK = '#ff6b81';
 
@@ -80,6 +81,8 @@ const HomeProductCard = ({ product, compact = false, onAdded }) => {
         '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgba(255, 107, 129, 0.16)' },
       }}
     >
+      <Box sx={{ position: 'relative', flexShrink: 0 }}>
+      <WishlistButton productId={id} sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1, width: 28, height: 28 }} />
       <Box
         component="img"
         src={getProductImageSrc(product, images)}
@@ -95,6 +98,7 @@ const HomeProductCard = ({ product, compact = false, onAdded }) => {
           bgcolor: '#fff5f7',
         }}
       />
+      </Box>
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: compact ? 0.5 : 0.75 }}>
         <Typography
           sx={{

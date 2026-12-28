@@ -77,22 +77,19 @@ namespace ECommerceAI.Controllers
                 }
 
                 // Tính shipping fee
-                decimal shippingFee = 0;
-                if (!string.IsNullOrEmpty(request.ShippingMethodId))
-                {
-                    var shippingMethod = await _shippingRepo.GetByIdAsync(request.ShippingMethodId);
-                    if (shippingMethod != null && shippingMethod.IsActive)
-                    {
-                        shippingFee = shippingMethod.BaseFee;
-                    }
-                }
+                var shippingMethod = string.IsNullOrEmpty(request.ShippingMethodId)
+                    ? null
+                    : await _shippingRepo.GetByIdAsync(request.ShippingMethodId);
+                var shippingFee = OrderController.CalculateShippingFee(shippingMethod, request.ShippingMethodId, subtotal) ?? 0;
 
                 // Tính discount từ coupon (dùng chung logic với lúc tạo đơn để 2 bên ra cùng 1 số)
                 decimal discountAmount = 0;
                 if (!string.IsNullOrEmpty(request.CouponCode))
                 {
                     var coupon = await _couponRepo.GetByCodeAsync(request.CouponCode);
-                    discountAmount = OrderController.CalculateCouponDiscount(coupon, subtotal) ?? 0;
+                    discountAmount = coupon != null && await _couponRepo.CanUserUseAsync(coupon, customerId)
+                        ? OrderController.CalculateCouponDiscount(coupon, subtotal) ?? 0
+                        : 0;
                 }
 
                 var totalAmount = Math.Max(0, subtotal + shippingFee - discountAmount);

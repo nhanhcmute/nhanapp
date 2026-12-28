@@ -64,6 +64,21 @@ namespace ECommerceAI.Repositories.Implementations
             return await _products.Find(filter).FirstOrDefaultAsync();
         }
 
+        public async Task<List<product_model>> GetListByIdsAsync(IEnumerable<string> ids)
+        {
+            var list = ids.Distinct().ToList();
+            if (list.Count == 0) return new List<product_model>();
+            var values = new List<BsonValue>();
+            foreach (var id in list)
+            {
+                values.Add(id);
+                if (ObjectId.TryParse(id, out var oid)) values.Add(oid);
+            }
+            var found = await _products.Find(Builders<product_model>.Filter.In("_id", values))
+                .Project<product_model>(ListProjection).ToListAsync();
+            return ApplyThumbnailForList(found).ToList();
+        }
+
         public async Task<Dictionary<string, product_model>> GetByIdsAsync(IEnumerable<string> ids)
         {
             var result = new Dictionary<string, product_model>();
@@ -259,6 +274,36 @@ namespace ECommerceAI.Repositories.Implementations
                 {
                     Console.WriteLine($"Warning: Failed to backfill category for product {product.Id}: {ex.Message}");
                 }
+            }
+        }
+
+        public async Task BackfillLocalImagesAsync()
+        {
+            // Chỉ đổi ảnh còn trỏ về Open Pet Food Facts hoặc đang trống, để không ghi đè ảnh admin đã tự thay
+            var oldHost = new BsonRegularExpression("^https://images\\.openpetfoodfacts\\.org/");
+            var filter = Builders<product_model>.Filter.And(
+                Builders<product_model>.Filter.In(p => p.Sku, LocalProductImages.Skus),
+                Builders<product_model>.Filter.Or(
+                    Builders<product_model>.Filter.Regex(p => p.Image, oldHost),
+                    // sản phẩm chưa từng có ảnh
+                    Builders<product_model>.Filter.In(p => p.Image, new[] { null, "" })
+                )
+            );
+
+            var projection = Builders<product_model>.Projection
+                .Include(p => p.Id)
+                .Include(p => p.Sku);
+
+            var products = await _products.Find(filter).Project<product_model>(projection).ToListAsync();
+
+            foreach (var product in products)
+            {
+                var path = $"https://nhanpet.netlify.app/product-images/{product.Sku}.jpg";
+                // API danh sách trả về thumbnail_image nên phải đổi cả hai field
+                var update = Builders<product_model>.Update
+                    .Set(p => p.Image, path)
+                    .Set(p => p.ThumbnailImage, path);
+                await _products.UpdateOneAsync(MongoFilterHelpers.ById<product_model>(product.Id), update);
             }
         }
 

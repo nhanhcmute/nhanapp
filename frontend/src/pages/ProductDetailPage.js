@@ -1,3 +1,4 @@
+import { rememberPetType } from '../utils/petPreference';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Grid, Typography, CardMedia, Button, Snackbar, Alert, Box, CircularProgress, Chip } from '@mui/material';
@@ -49,6 +50,7 @@ const ProductPage = () => {
 
         if (result.status === 200 && result.data) {
           setProduct(result.data);
+          rememberPetType(result.data.petType);
         } else {
           setError(result.message || 'Không tìm thấy sản phẩm');
         }

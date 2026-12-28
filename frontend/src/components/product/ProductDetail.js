@@ -1,3 +1,4 @@
+import { rememberPetType } from '../../utils/petPreference';
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button, Grid, Typography, Snackbar, CardMedia, Alert, Container, Box, CircularProgress, Chip } from '@mui/material'; 
@@ -53,6 +54,7 @@ const ProductDetail = () => {
 
         if (result.status === 200 && result.data) {
           setProduct(result.data);
+          rememberPetType(result.data.petType);
         } else {
           setError(result.message || t('shop.productNotFound'));
         }

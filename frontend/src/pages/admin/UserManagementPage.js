@@ -1,184 +1,158 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Grid, Paper, Typography, Button, TextField, Dialog, DialogActions, DialogContent, DialogTitle, Select, MenuItem, CircularProgress } from '@mui/material';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert, Box, Button, Chip, CircularProgress, IconButton, MenuItem, Pagination, Paper, Select, Table,
+  TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+} from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
-import { getDatabase, ref, set, get, remove, child } from 'firebase/database';
-import { database } from '../../firebaseConfig';
+import { adminApi } from '../../services/engageService';
+import { getUser } from '../../utils/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { confirmDialog } from '../../utils/confirm';
 
-const UserManagement = () => {
-  const { t } = useLanguage();
-  const [users, setUsers] = useState([]);
+const PINK = '#ff6b81';
+const ROLE_COLOR = { 1: 'error', 2: 'default', 3: 'info' };
+
+// Quản lý tài khoản thật trong MongoDB (trước đây trang này đọc Firebase nên quay mãi không có dữ liệu)
+const UserManagementPage = () => {
+  const { t, lang } = useLanguage();
+  const me = getUser();
+  const [role, setRole] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [newUser, setNewUser] = useState({ name: '', email: '', role: '' });
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
+  const timer = useRef(null);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
-      const usersRef = ref(database, 'users'); // Truy cập vào node 'users' trong Realtime Database
-      const snapshot = await get(usersRef);
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        const usersList = Object.keys(data).map((key) => ({ id: key, ...data[key] }));
-        setUsers(usersList);
-      } else {
-        setUsers([]);
-      }
-      setLoading(false);
-    } catch (error) {
-      console.error('Error fetching users:', error);
+      setData(await adminApi.users.list({ keyword: search, role: role || undefined, page }));
+    } catch (e) {
+      setError(e.message || t('engage.common.loadError'));
+    } finally {
       setLoading(false);
     }
+  }, [search, role, page, t]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const onKeyword = (value) => {
+    setKeyword(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setPage(1); setSearch(value.trim()); }, 400);
   };
 
-  const handleOpenDialog = (user = null) => {
-    if (user) {
-      setSelectedUser(user);
-      setNewUser({ name: user.name, email: user.email, role: user.role });
-    } else {
-      setNewUser({ name: '', email: '', role: '' });
-    }
-    setOpenDialog(true);
-  };
-
-  const handleCloseDialog = () => {
-    setOpenDialog(false);
-    setSelectedUser(null);
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setNewUser((prevState) => ({ ...prevState, [name]: value }));
-  };
-
-  const handleSaveUser = async () => {
-    const userRef = ref(database, 'users');
-    const newUserId = selectedUser ? selectedUser.id : Date.now().toString(); // Tạo id nếu là user mới
-
+  const changeRole = async (user, newRole) => {
+    if (newRole === user.role) return;
+    if (!await confirmDialog(t('admin.users.confirmRole', { name: user.name || user.username, role: t(`admin.users.roles.${newRole}`) }))) return;
+    setBusyId(user.id);
     try {
-      await set(child(userRef, newUserId), newUser); // Thêm hoặc cập nhật user trong database
-      toast.success(selectedUser ? t('admin.users.updated') : t('admin.users.added'));
-      fetchUsers();
-      handleCloseDialog();
-    } catch (error) {
-      toast.error(t('admin.users.saveFailed'));
+      await adminApi.users.setRole(user.id, newRole);
+      toast.success(t('admin.users.roleUpdated'));
+      await load();
+    } catch (e) {
+      toast.error(e.message || t('admin.users.saveFailed'));
+    } finally {
+      setBusyId('');
     }
   };
 
-  const handleDeleteUser = async (userId) => {
-    const userRef = ref(database, `users/${userId}`);
+  const remove = async (user) => {
+    if (!await confirmDialog(t('admin.users.confirmDelete', { name: user.name || user.username }))) return;
+    setBusyId(user.id);
     try {
-      await remove(userRef); // Xóa user khỏi database
+      await adminApi.users.remove(user.id);
       toast.success(t('admin.users.deleted'));
-      fetchUsers();
-    } catch (error) {
-      toast.error(t('admin.users.deleteFailed'));
+      await load();
+    } catch (e) {
+      toast.error(e.message || t('admin.users.deleteFailed'));
+    } finally {
+      setBusyId('');
     }
   };
 
-  if (loading) {
-    return (
-      <Container>
-        <CircularProgress />
-      </Container>
-    );
-  }
+  const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN') : t('admin.users.never'));
+  const items = data?.items || [];
 
   return (
-    <Container>
-      <Typography variant="h4" gutterBottom align="center" sx={{ marginBottom: 3 }}>
-        {t('admin.users.title')}
-      </Typography>
-      <Button 
-        variant="contained" 
-        color="primary" 
-        onClick={() => handleOpenDialog()} 
-        sx={{ marginBottom: 3, display: 'block', marginLeft: 'auto', marginRight: 'auto' }}
-      >
-        {t('admin.users.add')}
-      </Button>
-      <Grid container spacing={3}>
-        {users.map((user) => (
-          <Grid item xs={12} sm={6} md={4} key={user.id}>
-            <Paper sx={{ padding: 3, boxShadow: 3, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <Typography variant="h6" align="center">{user.name}</Typography>
-              <Typography variant="body1" align="center">{user.email}</Typography>
-              <Typography variant="body2" color="textSecondary" align="center">
-                Role: {user.role}
-              </Typography>
-              <Grid container spacing={2} sx={{ marginTop: 2 }}>
-                <Grid item xs={6}>
-                  <Button 
-                    variant="outlined" 
-                    color="primary" 
-                    onClick={() => handleOpenDialog(user)} 
-                    fullWidth
-                  >
-                    {t('admin.common.edit')}
-                  </Button>
-                </Grid>
-                <Grid item xs={6}>
-                  <Button 
-                    variant="outlined" 
-                    color="error" 
-                    onClick={() => handleDeleteUser(user.id)} 
-                    fullWidth
-                  >
-                    {t('admin.common.delete')}
-                  </Button>
-                </Grid>
-              </Grid>
-            </Paper>
-          </Grid>
-        ))}
-      </Grid>
+    <Box sx={{ p: { xs: 1, md: 3 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Typography variant="h5" sx={{ fontWeight: 800, color: PINK }}>👥 {t('admin.users.title')}</Typography>
 
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
-        <DialogTitle>{selectedUser ? t('admin.users.editTitle') : t('admin.users.add')}</DialogTitle>
-        <DialogContent>
-          <TextField
-            label={t('admin.users.name')}
-            fullWidth
-            margin="normal"
-            name="name"
-            value={newUser.name}
-            onChange={handleChange}
-          />
-          <TextField
-            label={t('admin.common.email')}
-            fullWidth
-            margin="normal"
-            name="email"
-            value={newUser.email}
-            onChange={handleChange}
-          />
-          <Select 
-            label={t('admin.users.role')} 
-            fullWidth 
-            margin="normal" 
-            name="role" 
-            value={newUser.role} 
-            onChange={handleChange}
-          >
-            <MenuItem value="admin">{t('admin.users.admin')}</MenuItem>
-            <MenuItem value="staff">{t('admin.users.staff')}</MenuItem>
-          </Select>
-        </DialogContent>
-        <DialogActions sx={{ paddingX: 3 }}>
-          <Button onClick={handleCloseDialog} sx={{ flex: 1 }}>{t('admin.common.cancel')}</Button>
-          <Button onClick={handleSaveUser} sx={{ flex: 1 }}>
-            {selectedUser ? t('admin.common.update') : t('admin.common.add')}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Container>
+      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+        <TextField size="small" value={keyword} onChange={(e) => onKeyword(e.target.value)} placeholder={t('admin.users.search')} sx={{ minWidth: 300, flex: 1 }} />
+        <Select size="small" displayEmpty value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} sx={{ minWidth: 160 }}>
+          <MenuItem value="">{t('admin.users.all')}</MenuItem>
+          {[1, 2, 3].map((r) => <MenuItem key={r} value={r}>{t(`admin.users.roles.${r}`)}</MenuItem>)}
+        </Select>
+      </Box>
+
+      {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ color: PINK }} /></Box>}
+      {!loading && error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={load}>{t('engage.common.retry')}</Button>}>{error}</Alert>}
+
+      {!loading && !error && (
+        <Paper sx={{ overflowX: 'auto', borderRadius: '16px' }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>{t('admin.users.name')}</TableCell>
+                <TableCell>{t('admin.users.username')}</TableCell>
+                <TableCell>{t('admin.common.email')}</TableCell>
+                <TableCell>{t('admin.users.phone')}</TableCell>
+                <TableCell>{t('admin.users.role')}</TableCell>
+                <TableCell>{t('admin.users.joined')}</TableCell>
+                <TableCell>{t('admin.users.lastLogin')}</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {items.length === 0 && <TableRow><TableCell colSpan={8} sx={{ textAlign: 'center', color: '#999', py: 4 }}>{t('admin.users.empty')}</TableCell></TableRow>}
+              {items.map((u) => {
+                const self = u.id === me?.id;
+                return (
+                  <TableRow key={u.id} hover>
+                    <TableCell sx={{ fontWeight: 600 }}>{u.name} {self && <Chip size="small" label={t('admin.users.you')} sx={{ ml: 0.5 }} />}</TableCell>
+                    <TableCell>{u.username}</TableCell>
+                    <TableCell>{u.email}</TableCell>
+                    <TableCell>{u.phone}</TableCell>
+                    <TableCell>
+                      {self
+                        ? <Chip size="small" color={ROLE_COLOR[u.role]} label={t(`admin.users.roles.${u.role}`)} />
+                        : (
+                          <Select size="small" value={u.role} disabled={busyId === u.id} onChange={(e) => changeRole(u, e.target.value)} sx={{ minWidth: 130, fontSize: 13 }}>
+                            {[1, 2, 3].map((r) => <MenuItem key={r} value={r}>{t(`admin.users.roles.${r}`)}</MenuItem>)}
+                          </Select>
+                        )}
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmt(u.createdAt)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmt(u.lastLogin)}</TableCell>
+                    <TableCell>
+                      {!self && u.role !== 1 && (
+                        <Tooltip title={t('engage.common.delete')}>
+                          <IconButton size="small" color="error" disabled={busyId === u.id} onClick={() => remove(u)}><DeleteIcon fontSize="small" /></IconButton>
+                        </Tooltip>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Paper>
+      )}
+
+      {data?.totalPages > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+          <Pagination count={data.totalPages} page={page} onChange={(e, p) => setPage(p)} color="primary" />
+        </Box>
+      )}
+    </Box>
   );
 };
 
-export default UserManagement;
+export default UserManagementPage;

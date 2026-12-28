@@ -31,6 +31,7 @@ const SignupPage = () => {
   const [step, setStep] = useState(1); // 1: Form đăng ký, 2: Nhập OTP, 3: Đang xử lý
   const [otpCode, setOtpCode] = useState('');
   const [isSendingOTP, setIsSendingOTP] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const navigate = useNavigate();
 
   const handleSendOTP = async () => {
@@ -77,6 +78,7 @@ const SignupPage = () => {
   };
 
   const handleVerifyOTP = async () => {
+    if (isVerifying) return;
     setError('');
 
     if (!otpCode || otpCode.length !== 6) {
@@ -84,6 +86,7 @@ const SignupPage = () => {
       return;
     }
 
+    setIsVerifying(true);
     try {
       const response = await apiFetch(`${API_URL}/user.ctr/verify_otp`, {
         method: 'POST',
@@ -108,6 +111,8 @@ const SignupPage = () => {
     } catch (err) {
       setError(t('auth.errors.verifyOtpFailed'));
       console.error('Verify OTP error:', err);
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -486,9 +491,9 @@ const SignupPage = () => {
                   },
                 }}
                 onClick={handleVerifyOTP}
-                disabled={otpCode.length !== 6}
+                disabled={otpCode.length !== 6 || isVerifying}
               >
-                {`✅ ${t('auth.verifyAndSignup')}`}
+                {isVerifying ? `⏳ ${t('auth.verifying')}` : `✅ ${t('auth.verifyAndSignup')}`}
               </Button>
 
               <Button

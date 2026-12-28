@@ -115,6 +115,12 @@ namespace ECommerceAI.Repositories.Implementations
         public Task SetAppointmentStatusAsync(string id, string status) =>
             _appointments.UpdateOneAsync(a => a.Id == id, Builders<vet_appointment_model>.Update.Set(a => a.Status, status));
 
+        public Task<List<vet_appointment_model>> GetAppointmentsByIdsAsync(IEnumerable<string> ids)
+        {
+            var list = ids.Distinct().ToList();
+            return _appointments.Find(Builders<vet_appointment_model>.Filter.In(a => a.Id, list)).ToListAsync();
+        }
+
         public Task<List<vet_case_model>> GetCasesAsync() =>
             _cases.Find(c => c.State != "cancelled").SortByDescending(c => c.CreatedAt).Limit(200).ToListAsync();
 

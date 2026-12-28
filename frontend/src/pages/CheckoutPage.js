@@ -32,7 +32,7 @@ import { orderService } from '../services/orderService';
 import { checkoutService } from '../services/checkoutService';
 import { useCart } from '../store/CartContext';
 import { paymentService } from '../services/paymentService';
-import { calculateShippingFee, calculateShippingFeeWithAddress } from '../utils/shippingUtils';
+import { calculateShippingFee } from '../utils/shippingUtils';
 import { FaPaw } from 'react-icons/fa';
 import HomeIcon from '@mui/icons-material/Home';
 import EditIcon from '@mui/icons-material/Edit';
@@ -69,7 +69,6 @@ const CheckoutPage = () => {
     const [submitting, setSubmitting] = useState(false);
     const [selectedItems, setSelectedItems] = useState({});
     const [voucher, setVoucher] = useState('');  
-    const [vouchers, setVouchers] = useState([]);  
     const [discount, setDiscount] = useState(0);
     const [shippingFee, setShippingFee] = useState(20000); 
     const [paymentMethod, setPaymentMethod] = useState('cash'); 
@@ -98,15 +97,6 @@ const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        const fetchData = async () => {
-            const voucherList = await fetchVouchersFromDatabase();
-            setVouchers(voucherList);
-        };
-        fetchData();
-    }, []);
-
-
     // Tính tổng số tiền (không bao gồm giảm giá)
     const calculateTotalAmount = () => {
         return cart.reduce((total, product) => {
@@ -117,121 +107,20 @@ const CheckoutPage = () => {
         }, 0);
     };
 
-    // Lọc và áp dụng voucher hợp lệ
-    const applyVoucherDiscount = (voucher) => {
-        const totalAmount = calculateTotalAmount(); // Tổng số tiền giỏ hàng trước giảm giá
-        let discountAmount = 0;
-
-        // Kiểm tra điều kiện sử dụng voucher
-        const isValidDate = new Date(voucher.expirationDate) >= new Date(); // Kiểm tra ngày hết hạn
-        const isValidAmount = totalAmount >= parseInt(voucher.minOrderAmount); // Kiểm tra điều kiện minOrderAmount
-        const isNotUsedUp = voucher.usedCount < voucher.quantity; // Kiểm tra số lần sử dụng chưa hết
-
-        if (isValidDate && isValidAmount && isNotUsedUp) {
-            if (voucher.discountType === 'percentage') {
-                // Nếu discountType là "percentage", tính discount theo phần trăm
-                discountAmount = (totalAmount * parseFloat(voucher.discountValue)) / 100;
-            } else if (voucher.discountType === 'amount') {
-                // Nếu discountType là "amount", discount là một giá trị cố định
-                discountAmount = parseFloat(voucher.discountValue);
-            }
-
-            // Nếu discount lớn hơn tổng số tiền giỏ hàng, đặt discount bằng totalAmount
-            if (discountAmount > totalAmount) {
-                discountAmount = totalAmount;
-            }
-
-            setDiscount(discountAmount); // Cập nhật discount
-        } else {
-            // Nếu không hợp lệ, đặt discount = 0
-            setDiscount(0);
-        }
-    };
-
-    // Khi voucher thay đổi
-    const handleVoucherChange = (voucherCode) => {
-        const voucher = vouchers.find((voucher) => voucher.code === voucherCode);
-        if (voucher) {
-            applyVoucherDiscount(voucher); // Áp dụng giảm giá nếu voucher hợp lệ
-        } else {
-            setDiscount(0); // Nếu không tìm thấy voucher, đặt discount về 0
-        }
-    };
-
-    // Tính phí vận chuyển khi có thay đổi về phương thức vận chuyển hoặc địa chỉ
+    // Phí vận chuyển: bảng giá cố định theo phương thức, khớp đúng cách server tính khi tạo đơn
+    // (server không tin phí do client gửi nên không còn tính theo khoảng cách/cân nặng ở đây)
     useEffect(() => {
-        const updateShippingFee = async () => {
-            const totalAmount = calculateTotalAmount();
-            
-            if (defaultAddress) {
-                // Tính phí ship với địa chỉ đầy đủ
-                const addressString = `${defaultAddress.street || ''}, ${defaultAddress.wardName || ''}, ${defaultAddress.districtName || ''}, ${defaultAddress.provinceName || ''}`;
-                
-                // Tính tổng trọng lượng (giả sử mỗi sản phẩm có weight, nếu không thì dùng giá trị mặc định)
-                const totalWeight = cart.reduce((sum, product) => {
-                    if (selectedItems[product.id]) {
-                        const weight = product.weight || 0.5; // Mặc định 0.5kg/sản phẩm nếu không có
-                        return sum + (weight * product.quantity);
-                    }
-                    return sum;
-                }, 0);
-
-                const fee = await calculateShippingFeeWithAddress(
-                    shippingMethod,
-                    addressString,
-                    {
-                        weight: totalWeight,
-                        totalAmount: totalAmount,
-                        freeShippingThreshold: 500000, // Miễn phí ship nếu đơn >= 500,000 VND
-                    }
-                );
-                
-                setShippingFee(fee);
-            } else {
-                // Nếu chưa có địa chỉ, dùng phí cơ bản
-                const totalWeight = cart.reduce((sum, product) => {
-                    if (selectedItems[product.id]) {
-                        const weight = product.weight || 0.5;
-                        return sum + (weight * product.quantity);
-                    }
-                    return sum;
-                }, 0);
-
-                const fee = calculateShippingFee(shippingMethod, {
-                    weight: totalWeight,
-                    totalAmount: totalAmount,
-                    freeShippingThreshold: 500000,
-                });
-                
-                setShippingFee(fee);
-            }
-        };
-
-        updateShippingFee();
-    }, [cart, shippingMethod, defaultAddress, selectedItems]);
+        setShippingFee(calculateShippingFee(shippingMethod, {
+            totalAmount: calculateTotalAmount(),
+            freeShippingThreshold: 500000,
+        }));
+    }, [cart, shippingMethod, selectedItems]);
 
     // Cập nhật finalAmount mỗi khi có sự thay đổi trong giỏ hàng, giảm giá, phí vận chuyển
     useEffect(() => {
         const totalAmount = calculateTotalAmount() + shippingFee - discount;
         setFinalAmount(totalAmount < 0 ? 0 : totalAmount); // Đảm bảo finalAmount không âm
     }, [cart, discount, shippingFee, selectedItems]);
-
-    // Lấy dữ liệu voucher từ Firebase
-    const fetchVouchersFromDatabase = async () => {
-        try {
-            const promotionsRef = ref(database, 'promotions');
-            const snapshot = await get(promotionsRef);
-            if (snapshot.exists()) {
-                return Object.values(snapshot.val());
-            }
-            return [];
-        } catch (error) {
-            console.error('Error fetching vouchers: ', error);
-            return [];
-        }
-    };
-
-
 
     // Lấy danh sách tỉnh/thành phố
     useEffect(() => {
@@ -368,9 +257,6 @@ const CheckoutPage = () => {
             return;
         }
 
-        const shippingFeeValue = Number(shippingFee) || 0;
-        const discountValue = Number(discount) || 0;
-
         setSubmitting(true);
         try {
             // Map payment method từ frontend sang backend
@@ -398,10 +284,6 @@ const CheckoutPage = () => {
                 couponCode: voucher || null,
                 // Backend chỉ đặt đúng các món được tick (trước đây đặt cả giỏ)
                 selectedProductIds: selectedProducts.map((p) => p.id),
-                // Phí ship tính theo khoảng cách và giảm giá voucher (Firebase) được tính ở frontend,
-                // gửi lên để tổng tiền đơn khớp với số khách nhìn thấy
-                shippingFee: shippingFeeValue,
-                discountAmount: discountValue,
                 shippingAddress: {
                     fullName: defaultAddress.fullName,
                     phone: defaultAddress.phone,

@@ -99,6 +99,15 @@ namespace ECommerceAI.Models.Coupon
 
 
 
+        // Voucher cá nhân (sinh nhật, đổi điểm): chỉ chủ sở hữu mới dùng được. Trống = voucher công khai.
+        [BsonElement("owner_user_id")]
+        [BsonIgnoreIfNull]
+        public string? OwnerUserId { get; set; }
+
+        // Mỗi khách được dùng tối đa bao nhiêu lần
+        [BsonElement("per_user_limit")]
+        public int PerUserLimit { get; set; } = 1;
+
         [BsonElement("created_at")]
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

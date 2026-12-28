@@ -20,6 +20,14 @@ namespace ECommerceAI.Repositories.Implementations
             return notification;
         }
 
+        public async Task CreateManyAsync(IEnumerable<notification_model> notifications)
+        {
+            var list = notifications.ToList();
+            // Chia lô để không vượt giới hạn kích thước một lệnh ghi
+            foreach (var batch in list.Chunk(1000))
+                await _context.InsertManyAsync(batch);
+        }
+
         public async Task<IEnumerable<notification_model>> GetByUserIdAsync(string userId, int page, int pageSize)
         {
             return await _context.Find(n => n.UserId == userId)

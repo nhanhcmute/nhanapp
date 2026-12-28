@@ -30,6 +30,7 @@ const LoginPage = () => {
   const [resetUsername, setResetUsername] = useState('');
   const [resetEmail, setResetEmail] = useState('');
   const [isSendingOTP, setIsSendingOTP] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [greeting, setGreeting] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,6 +41,7 @@ const LoginPage = () => {
     || (new URLSearchParams(location.search).get('expired') ? t('auth.redirect.sessionExpired') : undefined);
 
   const handleLogin = async () => {
+    if (isLoggingIn) return; // tránh bấm đúp khi server đang phản hồi chậm
     setError('');
     setSuccess(false);
 
@@ -48,6 +50,7 @@ const LoginPage = () => {
       return;
     }
 
+    setIsLoggingIn(true);
     try {
       const response = await apiFetch(`${API_URL}/user.ctr/login`, {
         method: 'POST',
@@ -84,6 +87,8 @@ const LoginPage = () => {
     } catch (err) {
       setError(t('auth.errors.loginFailed'));
       console.error('Login error:', err);
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -383,8 +388,9 @@ const LoginPage = () => {
               transition: 'all 0.3s ease',
             }}
             onClick={handleLogin}
+            disabled={isLoggingIn}
           >
-            {`🐾 ${t('auth.login')}`}
+            {isLoggingIn ? `⏳ ${t('auth.verifying')}` : `🐾 ${t('auth.login')}`}
           </Button>
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
             <Button

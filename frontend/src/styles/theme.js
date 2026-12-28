@@ -14,9 +14,9 @@ const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#42A5F5', // Xanh dương nhạt - màu chủ đạo
-      light: '#64B5F6',
-      dark: '#1976D2',
+      main: '#ff6b81', // Hồng thương hiệu - cùng màu với header, nút và tiêu đề toàn site
+      light: '#ff8fa0',
+      dark: '#ff4757',
       contrastText: '#fff',
     },
     secondary: {
@@ -112,9 +112,9 @@ const theme = createTheme({
           fontWeight: 500,
         },
         containedPrimary: {
-          backgroundColor: '#42A5F5',
+          backgroundColor: '#ff6b81',
           '&:hover': {
-            backgroundColor: '#1976D2',
+            backgroundColor: '#ff4757',
           },
         },
         containedSecondary: {
@@ -140,7 +140,7 @@ const theme = createTheme({
           '& .MuiOutlinedInput-root': {
             borderRadius: 8,
             '&.Mui-focused fieldset': {
-              borderColor: '#42A5F5',
+              borderColor: '#ff6b81',
             },
           },
         },

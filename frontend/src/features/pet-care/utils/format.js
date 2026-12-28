@@ -8,6 +8,13 @@ const monthsSince = (birthDate) => {
   return Math.max(0, months);
 };
 
+// Tuổi tính bằng tháng (null nếu không biết) - gửi cho server để áp luật an toàn
+export const ageInMonths = (pet) => {
+  if (pet?.birthDate) return monthsSince(pet.birthDate);
+  if (pet?.age == null || pet.age === '' || Number.isNaN(Number(pet.age))) return null;
+  return Math.round(Number(pet.age) * 12);
+};
+
 // Ưu tiên tính từ ngày sinh; hồ sơ cũ chỉ có số tuổi
 export const formatAge = (pet, t) => {
   const years = (n) => t(n === 1 ? 'petCare.yearOne' : 'petCare.years', { n });

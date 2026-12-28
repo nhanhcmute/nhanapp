@@ -43,6 +43,8 @@ function Header() {
         { label: `🏠 ${t('nav.home')}`, path: '/homepage', match: ['/homepage', '/nhanpet'], exact: ['/'] },
         { label: `🛍️ ${t('nav.products')}`, path: '/productlist', match: ['/productlist', '/product/', '/productdetail', '/petsupplies', '/catlitter', '/others', '/otherpets'] },
         { label: `✨ ${t('nav.petCare')}`, path: '/pet-care', match: ['/pet-care'] },
+        { label: `🎉 ${t('engage.nav.events')}`, path: '/events', match: ['/events'] },
+        { label: `📸 ${t('engage.nav.blog')}`, path: '/blog', match: ['/blog'] },
         { label: `ℹ️ ${t('nav.about')}`, path: '/aboutus', match: ['/aboutus'] },
         { label: `📞 ${t('nav.contact')}`, path: '/contact', match: ['/contact'] },
     ];

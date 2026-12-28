@@ -12,7 +12,7 @@ import { durations, symptomGroups } from '../data/constants';
 import { API_URL } from '../../../config/api';
 import { classifyQuestion } from '../utils/triage';
 import { Card, PageHeader, Pill } from '../components/common';
-import { breedName, formatAge } from '../utils/format';
+import { ageInMonths, breedName, formatAge } from '../utils/format';
 import { pc, fieldSx, primaryBtnSx } from '../petCareStyles';
 import { apiFetch } from '../../../utils/auth';
 
@@ -22,7 +22,7 @@ const newId = () => `${Date.now()}${Math.random()}`;
 // Tin nhắn bot dựng sẵn (lời chào, gợi ý dự phòng) chỉ lưu mã câu trả lời + biến; nội dung được dịch lúc hiển thị.
 // Tin nhắn từ AI thật lưu nguyên văn trong text.
 const botMsg = (replyKey, petName = null, duration = null, note = null) => ({ id: newId(), role: 'bot', replyKey, petName, duration, note, time: nowTime() });
-const aiMsg = (text, emergency) => ({ id: newId(), role: 'bot', text, emergency, time: nowTime() });
+const aiMsg = (text, emergency, meta = {}) => ({ id: newId(), role: 'bot', text, emergency, ...meta, time: nowTime() });
 const userMsg = (text) => ({ id: newId(), role: 'user', text, time: nowTime() });
 
 // Hiển thị markdown tối giản mà AI hay dùng: **đậm** và gạch đầu dòng "* " / "- "
@@ -38,7 +38,45 @@ const renderRichText = (text) =>
     );
   });
 
-const ChatMessage = ({ msg }) => {
+const URGENCY_STYLE = {
+  home: { bg: '#e8f7ee', fg: '#1d7a46' },
+  monitor: { bg: '#fff6e0', fg: '#9a6a00' },
+  vet_soon: { bg: '#ffeadb', fg: '#b4540a' },
+  emergency: { bg: '#fde4e1', fg: '#b42318' },
+};
+
+// Mức khẩn + độ chắc chắn + nút đánh giá, chỉ có ở câu trả lời AI đã phân loại
+const AnswerMeta = ({ msg, onFeedback }) => {
+  const { t } = useLanguage();
+  const style = URGENCY_STYLE[msg.urgency];
+  if (!style) return null;
+  return (
+    <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+      <Box component="span" sx={{ bgcolor: style.bg, color: style.fg, fontWeight: 800, fontSize: 12, px: 1.25, py: 0.5, borderRadius: '999px' }}>
+        {t(`petCare.chat.urgency.${msg.urgency}`)}
+      </Box>
+      <Box component="span" sx={{ fontSize: 12, color: pc.muted }}>
+        {t('petCare.chat.confidence')}: <strong>{t(`petCare.chat.confidenceLevels.${msg.confidence || 'low'}`)}</strong>
+      </Box>
+      {msg.confidence === 'low' && (
+        <Typography sx={{ fontSize: 11.5, color: pc.faint, width: '100%' }}>{t('petCare.chat.lowConfidenceHint')}</Typography>
+      )}
+      <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        {msg.feedback ? (
+          <Typography sx={{ fontSize: 12, color: pc.faint }}>{t('petCare.chat.feedbackThanks')}</Typography>
+        ) : (
+          <>
+            <Typography sx={{ fontSize: 12, color: pc.faint }}>{t('petCare.chat.helpful')}</Typography>
+            <IconButton size="small" aria-label={t('petCare.chat.yes')} onClick={() => onFeedback(msg, true)}>👍</IconButton>
+            <IconButton size="small" aria-label={t('petCare.chat.no')} onClick={() => onFeedback(msg, false)}>👎</IconButton>
+          </>
+        )}
+      </Box>
+    </Box>
+  );
+};
+
+const ChatMessage = ({ msg, onFeedback }) => {
   const { t } = useLanguage();
   const isBot = msg.role === 'bot';
   const emergency = msg.emergency || msg.replyKey === 'emergency';
@@ -69,6 +107,7 @@ const ChatMessage = ({ msg }) => {
         >
           {isBot ? renderRichText(text) : text}
         </Box>
+        {isBot && msg.urgency && <AnswerMeta msg={msg} onFeedback={onFeedback} />}
         <Typography sx={{ fontSize: 11, color: pc.faint, mt: 0.5, textAlign: isBot ? 'left' : 'right' }}>{msg.time}</Typography>
       </Box>
     </Box>
@@ -127,6 +166,9 @@ const AiConsultationPage = () => {
         body: JSON.stringify({
           lang,
           messages: history,
+          durationCode: duration || null,
+          symptomCodes: symptoms,
+          ageMonths: pet ? ageInMonths(pet) : null,
           duration: duration ? t(`petCare.chat.durations.${duration}`) : null,
           symptoms: symptoms.map((s) => t(`petCare.chat.symptoms.${s}`)),
           pet: pet && {
@@ -142,7 +184,8 @@ const AiConsultationPage = () => {
       const result = await res.json().catch(() => null);
       if (currentChat !== chatId.current) return;
       if (res.ok && result?.data?.reply) {
-        setMessages((m) => [...m, aiMsg(result.data.reply, result.data.emergency)]);
+        const d = result.data;
+        setMessages((m) => [...m, aiMsg(d.reply, d.emergency, { urgency: d.urgency, confidence: d.confidence, replyId: d.replyId })]);
       } else if (res.status === 429) {
         setMessages((m) => [...m, aiMsg(t('petCare.chat.rateLimited'), false)]);
       } else {
@@ -155,6 +198,23 @@ const AiConsultationPage = () => {
       setMessages((m) => [...m, botMsg(classifyQuestion(question), pet?.name, duration, 'petCare.chat.offline')]);
     } finally {
       if (currentChat === chatId.current) setLoading(false);
+    }
+  };
+
+  // Gửi đánh giá hữu ích/không; lỗi mạng chỉ báo nhẹ, không ảnh hưởng cuộc trò chuyện
+  const sendFeedback = async (msg, helpful) => {
+    setMessages((list) => list.map((m) => (m.id === msg.id ? { ...m, feedback: helpful ? 'up' : 'down' } : m)));
+    try {
+      const res = await apiFetch(`${API_URL}/vetai.ctr/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ replyId: msg.replyId, helpful, urgency: msg.urgency }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      console.warn('Cannot send vet AI feedback', err);
+      setMessages((list) => list.map((m) => (m.id === msg.id ? { ...m, feedback: null } : m)));
+      notify(t('petCare.chat.feedbackFailed'), 'warning');
     }
   };
 
@@ -214,7 +274,7 @@ const AiConsultationPage = () => {
           </Box>
 
           <Box ref={bodyRef} sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, md: 2.5 }, pt: 2.5 }}>
-            {messages.map((m) => <ChatMessage key={m.id} msg={m} />)}
+            {messages.map((m) => <ChatMessage key={m.id} msg={m} onFeedback={sendFeedback} />)}
             {loading && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2, color: pc.faint, fontSize: 13 }}>
                 <Box sx={{ width: 32, height: 32, borderRadius: '50%', bgcolor: pc.primarySoft, display: 'grid', placeItems: 'center', fontSize: 16 }}>🩺</Box>

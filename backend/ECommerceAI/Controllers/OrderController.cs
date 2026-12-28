@@ -8,6 +8,7 @@ using ECommerceAI.Models.Order;
 using ECommerceAI.Models.Coupon;
 using ECommerceAI.Models.Product;
 using ECommerceAI.Models.Common;
+using ECommerceAI.Models.Shipping;
 using ECommerceAI.Services.Interfaces;
 
 namespace ECommerceAI.Controllers
@@ -94,6 +95,27 @@ namespace ECommerceAI.Controllers
 
             // Giảm giá không được vượt quá tiền hàng (tránh tổng tiền âm)
             return Math.Clamp(discount, 0, subtotal);
+        }
+
+        private static readonly Dictionary<string, decimal> FallbackShippingFees = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["standard"] = 20000,
+            ["express"] = 50000,
+        };
+
+        public const decimal FreeShippingThreshold = 500000;
+
+        /// <summary>
+        /// Phí ship phía server. Method trong DB (còn hoạt động) thì dùng BaseFee; không thì tra bảng giá theo mã
+        /// "standard"/"express" (miễn phí khi tiền hàng đạt ngưỡng). Trả về null nếu không nhận ra phương thức.
+        /// Dùng chung với CheckoutController.Preview.
+        /// </summary>
+        public static decimal? CalculateShippingFee(shipping_method_model? method, string? methodIdOrCode, decimal subtotal)
+        {
+            if (method != null && method.IsActive) return method.BaseFee;
+            if (string.IsNullOrEmpty(methodIdOrCode)) return 0;
+            if (!FallbackShippingFees.TryGetValue(methodIdOrCode, out var fee)) return null;
+            return subtotal >= FreeShippingThreshold ? 0 : fee;
         }
 
         /// <summary>
@@ -189,22 +211,15 @@ namespace ECommerceAI.Controllers
                 // Tính toán giá
                 decimal subtotal = items.Sum(i => i.Quantity * i.UnitPrice);
 
-                // Phí ship: ưu tiên shipping method trong DB; frontend hiện gửi mã "standard"/"express"
-                // (không phải id) và tự tính phí theo khoảng cách, nên khi không tìm thấy method thì dùng phí frontend gửi lên
-                decimal shippingFee = 0;
+                // Phí ship do backend tự tính (DB hoặc bảng giá theo mã), không bao giờ lấy số client gửi lên
                 var shippingMethod = string.IsNullOrEmpty(request.ShippingMethodId)
                     ? null
                     : await _shippingRepo.GetByIdAsync(request.ShippingMethodId);
-                if (shippingMethod != null && shippingMethod.IsActive)
-                {
-                    shippingFee = shippingMethod.BaseFee;
-                }
-                else if (request.ShippingFee.HasValue)
-                {
-                    shippingFee = Math.Max(0, request.ShippingFee.Value);
-                }
+                var computedFee = CalculateShippingFee(shippingMethod, request.ShippingMethodId, subtotal);
+                if (computedFee == null) return Bad("Phương thức vận chuyển không hợp lệ");
+                decimal shippingFee = computedFee.Value;
 
-                // Giảm giá: coupon trong Mongo do backend tự tính; voucher chỉ có ở Firebase thì dùng số frontend gửi
+                // Giảm giá chỉ đến từ coupon trong Mongo; mã không tồn tại thì giảm 0
                 decimal discountAmount = 0;
                 coupon_model? coupon = null;
                 if (!string.IsNullOrEmpty(request.CouponCode))
@@ -214,11 +229,10 @@ namespace ECommerceAI.Controllers
 
                 if (coupon != null)
                 {
-                    discountAmount = CalculateCouponDiscount(coupon, subtotal) ?? 0;
-                }
-                else if (request.DiscountAmount.HasValue)
-                {
-                    discountAmount = Math.Clamp(request.DiscountAmount.Value, 0, subtotal);
+                    // Voucher cá nhân / hết lượt của khách này thì giảm 0 (không rơi về số frontend gửi lên)
+                    discountAmount = await _couponRepo.CanUserUseAsync(coupon, customerId)
+                        ? CalculateCouponDiscount(coupon, subtotal) ?? 0
+                        : 0;
                 }
 
                 var totalAmount = Math.Max(0, subtotal + shippingFee - discountAmount);
@@ -281,6 +295,7 @@ namespace ECommerceAI.Controllers
                     {
                         OrderId = order.Id,
                         CouponId = coupon.Id,
+                        CustomerId = customerId,
                         DiscountAmount = discountAmount
                     });
 

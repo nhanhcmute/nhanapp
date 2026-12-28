@@ -1,111 +1,124 @@
-import React, { useState, useEffect } from 'react';
-import { TextField, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Typography, Box } from '@mui/material';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Pagination, Paper,
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
+} from '@mui/material';
+import { adminApi } from '../../services/engageService';
 import { useLanguage } from '../../i18n/LanguageContext';
 
+const money = (v) => `${Number(v || 0).toLocaleString('vi-VN')} VND`;
+
+// Khách hàng thật từ MongoDB, số đơn và tổng tiền tính từ bảng đơn hàng
 const CustomerManagement = () => {
-  const { t } = useLanguage();
-  const [customers, setCustomers] = useState([]);
+  const { t, lang } = useLanguage();
+  const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [group, setGroup] = useState('');
-  
-  useEffect(() => {
-    const mockCustomers = [
-      { id: 1, name: 'Trần Hồng Cẩm Ly', email: 'nguyena@example.com', phone: '0123456789', orders: 5, totalSpent: 150000, history: 'Order 1, Order 2', feedback: 'Great service', group: 'VIP' },
-      { id: 2, name: 'Độc Cô Cầu Bại', email: 'tranb@example.com', phone: '0987654321', orders: 3, totalSpent: 75000, history: 'Order 1, Order 3', feedback: 'Good quality', group: 'Regular' },
-      { id: 3, name: 'Nguyễn Hữu Thiện Nhân', email: 'lec@example.com', phone: '0912345678', orders: 1, totalSpent: 20000, history: 'Order 1', feedback: 'Excellent experience', group: 'New' },
-    ];
-    setCustomers(mockCustomers);
-  }, []);
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState(null);
+  const timer = useRef(null);
 
-  const handleSearch = (event) => {
-    setSearch(event.target.value);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setData(await adminApi.customers.list({ keyword: search, page }));
+    } catch (e) {
+      setError(e.message || t('engage.common.loadError'));
+    } finally {
+      setLoading(false);
+    }
+  }, [search, page, t]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const onKeyword = (value) => {
+    setKeyword(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setPage(1); setSearch(value.trim()); }, 400);
   };
 
-  const filteredCustomers = customers.filter(customer => 
-    customer.name.toLowerCase().includes(search.toLowerCase()) || 
-    customer.email.toLowerCase().includes(search.toLowerCase()) ||
-    customer.phone.includes(search)
-  );
-
-  const handleSelectCustomer = (customer) => {
-    setSelectedCustomer(customer);
-  };
-
-  const handleGroupChange = (customerId) => {
-    const updatedCustomers = customers.map(customer => 
-      customer.id === customerId ? { ...customer, group } : customer
-    );
-    setCustomers(updatedCustomers);
-  };
+  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN') : '—');
+  const items = data?.items || [];
 
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" gutterBottom>{t('admin.customers.title')}</Typography>
 
-      <TextField
-        label={t('admin.customers.search')}
-        variant="outlined"
-        fullWidth
-        value={search}
-        onChange={handleSearch}
-        sx={{ mb: 2 }}
-      />
-      <TableContainer component={Paper}>
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead>
-            <TableRow>
-              <TableCell>{t('admin.customers.name')}</TableCell>
-              <TableCell>{t('admin.common.email')}</TableCell>
-              <TableCell>{t('admin.customers.phone')}</TableCell>
-              <TableCell>{t('admin.customers.orders')}</TableCell>
-              <TableCell>{t('admin.customers.spent')}</TableCell>
-              <TableCell>{t('admin.common.actions')}</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredCustomers.map((customer) => (
-              <TableRow key={customer.id}>
-                <TableCell>{customer.name}</TableCell>
-                <TableCell>{customer.email}</TableCell>
-                <TableCell>{customer.phone}</TableCell>
-                <TableCell>{customer.orders}</TableCell>
-                <TableCell>{customer.totalSpent.toLocaleString()} VND</TableCell>
-                <TableCell>
-                  <Button onClick={() => handleSelectCustomer(customer)}>{t('admin.customers.viewDetail')}</Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <TextField label={t('admin.customers.search')} variant="outlined" fullWidth value={keyword} onChange={(e) => onKeyword(e.target.value)} sx={{ mb: 2 }} />
 
-      {selectedCustomer && (
-        <Box sx={{ mt: 3 }}>
-          <Typography variant="h6">{t('admin.customers.detail', { name: selectedCustomer.name })}</Typography>
-          <Typography>Email: {selectedCustomer.email}</Typography>
-          <Typography>{t('admin.customers.phoneLine', { v: selectedCustomer.phone })}</Typography>
-          <Typography>{t('admin.customers.history', { v: selectedCustomer.history })}</Typography>
-          <Typography>{t('admin.customers.feedback', { v: selectedCustomer.feedback })}</Typography>
-          <Typography>{t('admin.customers.spentLine', { v: selectedCustomer.totalSpent.toLocaleString() })}</Typography>
-          <Box sx={{ mt: 2 }}>
-            <TextField
-              label={t('admin.customers.group')}
-              variant="outlined"
-              fullWidth
-              value={group}
-              onChange={(e) => setGroup(e.target.value)}
-              select
-              SelectProps={{ native: true }}
-            >
-              <option value="VIP">VIP</option>
-              <option value="Regular">{t('admin.customers.groups.Regular')}</option>
-              <option value="New">{t('admin.customers.groups.New')}</option>
-            </TextField>
-            <Button onClick={() => handleGroupChange(selectedCustomer.id)} sx={{ mt: 2 }}>{t('admin.customers.updateGroup')}</Button>
-          </Box>
+      {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>}
+      {!loading && error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={load}>{t('engage.common.retry')}</Button>}>{error}</Alert>}
+
+      {!loading && !error && (
+        <>
+          <TableContainer component={Paper}>
+            <Table sx={{ minWidth: 650 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>{t('admin.customers.name')}</TableCell>
+                  <TableCell>{t('admin.common.email')}</TableCell>
+                  <TableCell>{t('admin.customers.phone')}</TableCell>
+                  <TableCell>{t('admin.customers.orders')}</TableCell>
+                  <TableCell>{t('admin.customers.spent')}</TableCell>
+                  <TableCell>{t('admin.common.actions')}</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {items.length === 0 && <TableRow><TableCell colSpan={6} sx={{ textAlign: 'center', color: '#999', py: 4 }}>{t('admin.customers.empty')}</TableCell></TableRow>}
+                {items.map((c) => (
+                  <TableRow key={c.id} hover>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell>{c.email}</TableCell>
+                    <TableCell>{c.phone || '—'}</TableCell>
+                    <TableCell>{c.orderCount}</TableCell>
+                    <TableCell>{money(c.totalSpent)}</TableCell>
+                    <TableCell><Button onClick={() => setSelected(c)}>{t('admin.customers.viewDetail')}</Button></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <Typography sx={{ fontSize: 12.5, color: '#888', mt: 1 }}>{t('admin.customers.spentNote')}</Typography>
+        </>
+      )}
+
+      {data?.totalPages > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+          <Pagination count={data.totalPages} page={page} onChange={(e, p) => setPage(p)} color="primary" />
         </Box>
       )}
+
+      <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{selected && t('admin.customers.detail', { name: selected.name })}</DialogTitle>
+        {selected && (
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+            <Typography>Email: {selected.email}</Typography>
+            <Typography>{t('admin.customers.phoneLine', { v: selected.phone || '—' })}</Typography>
+            <Typography>{t('admin.customers.joined')}: {fmtDate(selected.createdAt)}</Typography>
+            <Typography>{t('admin.customers.orders')}: {selected.orderCount} · {t('admin.customers.completedOrders')}: {selected.completedCount}</Typography>
+            <Typography>{t('admin.customers.spentLine', { v: Number(selected.totalSpent).toLocaleString('vi-VN') })}</Typography>
+            <Typography sx={{ fontWeight: 700, mt: 1 }}>{t('admin.customers.recentOrders')}</Typography>
+            {selected.recentOrders.length === 0 && <Typography sx={{ color: '#999' }}>{t('admin.customers.noOrders')}</Typography>}
+            {selected.recentOrders.map((o) => (
+              <Box key={o.code} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, borderBottom: '1px solid #eee', py: 0.75 }}>
+                <Box>
+                  <Typography sx={{ fontWeight: 600, fontSize: 14 }}>#{o.code}</Typography>
+                  <Typography sx={{ fontSize: 12, color: '#888' }}>{fmtDate(o.createdAt)}</Typography>
+                </Box>
+                <Chip size="small" label={t(`admin.customers.orderStatuses.${o.status}`)} color={o.status === 'COMPLETED' ? 'success' : 'default'} />
+                <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{money(o.amount)}</Typography>
+              </Box>
+            ))}
+          </DialogContent>
+        )}
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setSelected(null)}>{t('admin.customers.close')}</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

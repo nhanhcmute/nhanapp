@@ -18,6 +18,7 @@ namespace ECommerceAI.Services.Implementations
         private readonly INotificationService _notificationService;
         private readonly IMemoryCache _cache;
         private readonly ILogger<OrderWorkflowService> _logger;
+        private readonly ILoyaltyService _loyalty;
 
         public OrderWorkflowService(
             IOrderRepo orderRepo,
@@ -25,6 +26,7 @@ namespace ECommerceAI.Services.Implementations
             IInventoryRepo inventoryRepo,
             INotificationService notificationService,
             IMemoryCache cache,
+            ILoyaltyService loyalty,
             ILogger<OrderWorkflowService> logger)
         {
             _orderRepo = orderRepo;
@@ -32,6 +34,7 @@ namespace ECommerceAI.Services.Implementations
             _inventoryRepo = inventoryRepo;
             _notificationService = notificationService;
             _cache = cache;
+            _loyalty = loyalty;
             _logger = logger;
         }
 
@@ -303,6 +306,8 @@ namespace ECommerceAI.Services.Implementations
             await SaveWithLogAsync(order, oldStatus, userId, note ?? "Đơn hàng đã hoàn tất",
                 "Đơn hàng hoàn tất",
                 $"Đơn hàng #{order.OrderCode} đã giao thành công. Cảm ơn bạn đã mua sắm!");
+            // Tích điểm thưởng (idempotent theo id đơn nên hoàn thành lại cũng không cộng trùng)
+            await _loyalty.AwardOrderAsync(order);
             return OrderActionResult.Ok(order, "Hoàn tất đơn hàng thành công");
         }
 
