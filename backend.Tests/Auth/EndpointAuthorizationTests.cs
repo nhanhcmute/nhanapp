@@ -54,7 +54,8 @@ namespace backend.Tests.Auth
             Add("user_controller", LoggedIn, "getUserLogin", "change_password");
             Add("user_controller", Admin, "count_customers");
             Add("vet_ai_controller", Public, "chat", "feedback");
-            Add("AdminUsersController", Admin, "Customers", "List", "SetRole", "Delete");
+            Add("AdminReportsController", Admin, "GetSummary", "GetDashboard");
+            Add("AdminUsersController", Admin,"Customers", "List", "SetRole", "Delete");
             Add("AdminNotificationsController", Admin, "AudienceCount", "History", "Send");
             // Sự kiện, voucher, chăm sóc định kỳ, gợi ý, yêu thích, điểm thưởng, blog
             Add("EventsController", Public, "List", "Get");
