@@ -50,3 +50,8 @@ frontend/build/
 
 # Bí mật backend (dùng backend/.env.example làm mẫu)
 backend/.env
+
+# Báo cáo phân tích tĩnh sinh ra khi chạy local/CI
+/reports/
+/.sonarqube/
+**/coverage/

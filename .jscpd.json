@@ -1,0 +1,24 @@
+{
+  "format": [
+    "csharp",
+    "javascript",
+    "jsx"
+  ],
+  "ignore": [
+    "**/node_modules/**",
+    "**/build/**",
+    "**/bin/**",
+    "**/obj/**",
+    "**/public/**",
+    "**/*.test.js"
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "threshold": 100,
+  "reporters": [
+    "console",
+    "json",
+    "html"
+  ],
+  "output": "reports/jscpd"
+}

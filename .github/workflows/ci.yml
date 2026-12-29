@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend build + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore backend.Tests/backend.Tests.csproj
+      - run: dotnet build backend.Tests/backend.Tests.csproj --no-restore -c Release
+      - run: dotnet test backend.Tests --no-build -c Release --logger "trx;LogFileName=backend.trx" --results-directory reports/backend-tests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results
+          path: reports/backend-tests
+
+  frontend:
+    name: Frontend lint + test + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: ESLint (fail on errors, warnings are reported)
+        run: npm run lint -- -f json -o ../reports/eslint.json || (cat ../reports/eslint.json | head -c 2000; exit 1)
+      - run: CI=true npm test -- --watchAll=false
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eslint-report
+          path: reports/eslint.json
+
+  duplication:
+    name: Code duplication (jscpd)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npx --yes jscpd@3.5.10 backend/ECommerceAI frontend/src shipper-app --config .jscpd.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jscpd-report
+          path: reports/jscpd
+
+  sonar:
+    name: SonarCloud analysis
+    runs-on: ubuntu-latest
+    # Chỉ chạy khi đã cấu hình SONAR_TOKEN (PR từ fork không có secret nên tự bỏ qua)
+    if: ${{ vars.SONAR_PROJECT_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: dotnet tool install --global dotnet-sonarscanner
+      - name: Begin analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          dotnet sonarscanner begin
+          /k:"${{ vars.SONAR_PROJECT_KEY }}"
+          /o:"${{ vars.SONAR_ORGANIZATION }}"
+          /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.exclusions="**/node_modules/**,**/build/**,**/public/**,**/bin/**,**/obj/**,**/coverage/**"
+          /d:sonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
+      - run: dotnet build backend.Tests/backend.Tests.csproj -c Release
+      - name: Frontend coverage
+        working-directory: frontend
+        run: |
+          npm ci
+          CI=true npm test -- --watchAll=false --coverage
+      - name: End analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
