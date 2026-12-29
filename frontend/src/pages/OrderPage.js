@@ -30,12 +30,36 @@ const OrderPage = () => {
   const { t } = useLanguage();
   const orderStatuses = ORDER_STATUS_FILTERS;
 
-  const { orders, loading } = useOrders(); 
+  const { orders, loading, refreshOrders } = useOrders(); 
   const [selectedStatus, setSelectedStatus] = useState('Tất Cả');
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [orderDetails, setOrderDetails] = useState({}); // Lưu order details với items
   const [payingOrderId, setPayingOrderId] = useState(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
+
+  // Khớp với quy tắc ở máy chủ: khách chỉ hủy được khi shop chưa chuẩn bị hàng
+  const canCancel = (order) =>
+    ['PENDING_PAYMENT', 'PENDING_CONFIRM', 'PAID'].includes(order.rawStatus);
+
+  const handleCancel = async (order) => {
+    if (!window.confirm(t('checkout.orders.cancelConfirm', { code: order.orderCode || order.id }))) return;
+    setCancellingOrderId(order.id);
+    try {
+      const result = await orderService.cancelOrder(order.id);
+      if (result.status === 200) {
+        toast.success(t('checkout.orders.cancelled'));
+      } else {
+        toast.error(result.message || t('checkout.orders.cancelFailed'));
+      }
+      await refreshOrders();
+    } catch (error) {
+      console.error('Lỗi khi hủy đơn:', error);
+      toast.error(t('checkout.orders.cancelFailed'));
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
 
   // Đơn online chưa thanh toán xong (khách tắt trang MoMo / thanh toán lỗi) thì cho thanh toán lại
   const canPayOnline = (order) =>
@@ -282,6 +306,18 @@ const OrderPage = () => {
                       }}
                     >
                       {payingOrderId === order.id ? 'Đang chuyển sang MoMo...' : '📱 Thanh toán bằng MoMo'}
+                    </Button>
+                  )}
+
+                  {canCancel(order) && (
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      onClick={() => handleCancel(order)}
+                      disabled={cancellingOrderId === order.id}
+                      sx={{ mb: 2, ml: canPayOnline(order) ? 1 : 0, borderRadius: '12px', fontWeight: 700 }}
+                    >
+                      {cancellingOrderId === order.id ? t('checkout.orders.cancelling') : t('checkout.orders.cancel')}
                     </Button>
                   )}
 

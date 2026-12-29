@@ -111,6 +111,11 @@ const checkout = {
       noItems: 'Không có sản phẩm trong đơn hàng này.',
       none: 'Không có đơn hàng nào',
       noneHint: 'Không có đơn hàng nào với trạng thái này hoặc từ khóa tìm kiếm.',
+      cancel: 'Hủy đơn',
+      cancelling: 'Đang hủy...',
+      cancelConfirm: 'Bạn chắc chắn muốn hủy đơn {code}?',
+      cancelled: 'Đã hủy đơn hàng',
+      cancelFailed: 'Không hủy được đơn hàng, vui lòng thử lại',
     },
     bank: {
       fillAll: 'Vui lòng điền đầy đủ thông tin ngân hàng và số dư phải lớn hơn 0.',
@@ -240,6 +245,11 @@ const checkout = {
       noItems: 'There are no products in this order.',
       none: 'No orders',
       noneHint: 'No orders match this status or search term.',
+      cancel: 'Cancel order',
+      cancelling: 'Cancelling...',
+      cancelConfirm: 'Are you sure you want to cancel order {code}?',
+      cancelled: 'Order cancelled',
+      cancelFailed: 'Could not cancel the order, please try again',
     },
     bank: {
       fillAll: 'Please fill in all bank details; the balance must be greater than 0.',
