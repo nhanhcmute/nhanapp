@@ -1,5 +1,5 @@
-import React from "react";
-import { Container, Grid, Paper, Typography, Box } from "@mui/material";
+import React, { useState, useEffect } from "react";
+import { Container, Grid, Paper, Typography, Box, CircularProgress, Alert } from "@mui/material";
 import { Line, Bar, Pie } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -13,6 +13,8 @@ import {
   Legend,
   ArcElement,
 } from "chart.js";
+import { API_URL } from '../../config/api';
+import { apiFetch } from '../../utils/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 // Registering ChartJS components
@@ -29,14 +31,57 @@ ChartJS.register(
 );
 
 const Dashboard = () => {
-  const { t } = useLanguage();
-  // Sample data for the charts
+  const { t, lang } = useLanguage();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await apiFetch(`${API_URL}/api/admin/reports/dashboard`);
+        const json = await response.json().catch(() => null);
+        if (!response.ok || !json?.data) throw new Error(json?.message || `HTTP ${response.status}`);
+        if (!cancelled) setData(json.data);
+      } catch (err) {
+        console.error('Error fetching dashboard data:', err);
+        if (!cancelled) setError(true);
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  if (loading) {
+    return (
+      <Container>
+        <Typography variant="h4" gutterBottom>{t('admin.dashboard.title')}</Typography>
+        <Box display="flex" justifyContent="center" marginTop={5}><CircularProgress /></Box>
+      </Container>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <Container>
+        <Typography variant="h4" gutterBottom>{t('admin.dashboard.title')}</Typography>
+        <Alert severity="error" sx={{ mt: 2 }}>{t('admin.reports.noData')}</Alert>
+      </Container>
+    );
+  }
+
+  const locale = lang === 'en' ? 'en-US' : 'vi-VN';
+  const money = (v) => `${Number(v || 0).toLocaleString(locale)} ${t('shop.currency')}`;
+  const monthLabel = ({ year, month }) =>
+    new Date(year, month - 1, 1).toLocaleDateString(locale, { month: 'short' });
+
   const revenueData = {
-    labels: t('admin.dashboard.months'),
+    labels: data.monthlyRevenue.map(monthLabel),
     datasets: [
       {
         label: t('admin.dashboard.revenue'),
-        data: [5000, 7000, 8000, 6500, 9000, 11000, 12000],
+        data: data.monthlyRevenue.map((m) => m.revenue),
         borderColor: "rgba(75, 192, 192, 1)",
         backgroundColor: "rgba(75, 192, 192, 0.2)",
         tension: 0.4,
@@ -49,18 +94,18 @@ const Dashboard = () => {
     datasets: [
       {
         label: t('admin.dashboard.orders'),
-        data: [30, 50, 20],
+        data: [data.pending, data.completed, data.canceled],
         backgroundColor: ["#ffeb3b", "#4caf50", "#f44336"],
       },
     ],
   };
 
   const productData = {
-    labels: ['A', 'B', 'C'].map((x) => t('admin.dashboard.product', { x })),
+    labels: data.topProducts.map((p) => p.name),
     datasets: [
       {
         label: t('admin.dashboard.topProducts'),
-        data: [100, 150, 120],
+        data: data.topProducts.map((p) => p.quantity),
         backgroundColor: ["#ff5733", "#33ff57", "#3357ff"],
       },
     ],
@@ -71,7 +116,7 @@ const Dashboard = () => {
     datasets: [
       {
         label: t('admin.dashboard.customers'),
-        data: [300],
+        data: [data.newCustomers],
         backgroundColor: ["#3f51b5"],
       },
     ],
@@ -87,10 +132,10 @@ const Dashboard = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={3} sx={{ padding: 2 }}>
             <Typography variant="h6">{t('admin.dashboard.totalRevenue')}</Typography>
-            <Typography variant="h4">1.250.000.000 {t('shop.currency')}</Typography>
-            <Typography variant="body2">{t('admin.dashboard.daily', { v: `30.000.000 ${t('shop.currency')}` })}</Typography>
-            <Typography variant="body2">{t('admin.dashboard.monthly', { v: `750.000.000 ${t('shop.currency')}` })}</Typography>
-            <Typography variant="body2">{t('admin.dashboard.yearly', { v: `3.000.000.000 ${t('shop.currency')}` })}</Typography>
+            <Typography variant="h4">{money(data.totalRevenue)}</Typography>
+            <Typography variant="body2">{t('admin.dashboard.daily', { v: money(data.revenueToday) })}</Typography>
+            <Typography variant="body2">{t('admin.dashboard.monthly', { v: money(data.revenueMonth) })}</Typography>
+            <Typography variant="body2">{t('admin.dashboard.yearly', { v: money(data.revenueYear) })}</Typography>
           </Paper>
         </Grid>
 
@@ -98,9 +143,9 @@ const Dashboard = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={3} sx={{ padding: 2 }}>
             <Typography variant="h6">{t('admin.dashboard.orders')}</Typography>
-            <Typography variant="body1">{t('admin.dashboard.pending', { n: 30 })}</Typography>
-            <Typography variant="body1">{t('admin.dashboard.completed', { n: 50 })}</Typography>
-            <Typography variant="body1">{t('admin.dashboard.canceled', { n: 20 })}</Typography>
+            <Typography variant="body1">{t('admin.dashboard.pending', { n: data.pending })}</Typography>
+            <Typography variant="body1">{t('admin.dashboard.completed', { n: data.completed })}</Typography>
+            <Typography variant="body1">{t('admin.dashboard.canceled', { n: data.canceled })}</Typography>
           </Paper>
         </Grid>
 
@@ -108,9 +153,12 @@ const Dashboard = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={3} sx={{ padding: 2 }}>
             <Typography variant="h6">{t('admin.dashboard.topSelling')}</Typography>
-            <Typography variant="body1">{t('admin.dashboard.units', { name: t('admin.dashboard.product', { x: 'A' }), n: 100 })}</Typography>
-            <Typography variant="body1">{t('admin.dashboard.units', { name: t('admin.dashboard.product', { x: 'B' }), n: 150 })}</Typography>
-            <Typography variant="body1">{t('admin.dashboard.units', { name: t('admin.dashboard.product', { x: 'C' }), n: 120 })}</Typography>
+            {data.topProducts.length === 0 && (
+              <Typography variant="body2" color="text.secondary">{t('admin.reports.noData')}</Typography>
+            )}
+            {data.topProducts.map((p) => (
+              <Typography key={p.name} variant="body1">{t('admin.dashboard.units', { name: p.name, n: p.quantity })}</Typography>
+            ))}
           </Paper>
         </Grid>
 
@@ -118,7 +166,7 @@ const Dashboard = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={3} sx={{ padding: 2 }}>
             <Typography variant="h6">{t('admin.dashboard.newCustomers')}</Typography>
-            <Typography variant="h4">300</Typography>
+            <Typography variant="h4">{data.newCustomers}</Typography>
           </Paper>
         </Grid>
 
