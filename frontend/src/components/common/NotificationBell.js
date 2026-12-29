@@ -220,7 +220,6 @@ const NotificationBell = () => {
                           variant="body2"
                           color="text.primary"
                           sx={{
-                            display: "block",
                             mb: 0.5,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
